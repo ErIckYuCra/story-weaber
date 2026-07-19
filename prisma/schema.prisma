@@ -1,0 +1,324 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Story {
+  id             String                 @id @default(cuid())
+  title          String
+  description    String?
+  scratchpad     String?                @db.Text
+  wordGoal       Int?
+  dailyWordGoal  Int?
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  characters     Character[]
+  acts           Act[]
+  scenes         Scene[]
+  themes         Theme[]
+  notes          Note[]
+  worldEntries   WorldEntry[]
+  plotThreads    PlotThread[]
+  relationships  CharacterRelationship[]
+  historyEvents  HistoryEvent[]
+  eras           Era[]
+  chapters       Chapter[]
+  dailyLogs      DailyWritingLog[]
+}
+
+model DailyWritingLog {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  date      DateTime
+  wordCount Int      @default(0)
+
+  @@unique([storyId, date])
+}
+
+model Character {
+  id             String                  @id @default(cuid())
+  storyId        String
+  story          Story                   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name           String
+  description    String                  @db.Text
+  want           String?                 @db.Text
+  need           String?                 @db.Text
+  wound          String?                 @db.Text
+  arcChange      String?                 @db.Text
+  deletedAt      DateTime?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+  scenes         SceneCharacter[]
+  themes         CharacterTheme[]
+  relationshipsA CharacterRelationship[] @relation("RelationshipCharacterA")
+  relationshipsB CharacterRelationship[] @relation("RelationshipCharacterB")
+  plotThreads    PlotThreadCharacter[]
+  events         HistoryEventCharacter[]
+
+  @@index([storyId])
+}
+
+model CharacterRelationship {
+  id           String    @id @default(cuid())
+  storyId      String
+  story        Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  characterAId String
+  characterA   Character @relation("RelationshipCharacterA", fields: [characterAId], references: [id], onDelete: Cascade)
+  characterBId String
+  characterB   Character @relation("RelationshipCharacterB", fields: [characterBId], references: [id], onDelete: Cascade)
+  label        String
+  createdAt    DateTime  @default(now())
+
+  @@index([storyId])
+}
+
+model Act {
+  id          String    @id @default(cuid())
+  storyId     String
+  story       Story     @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  description String?   @db.Text
+  position    Float
+  deletedAt   DateTime?
+  scenes      Scene[]
+  chapters    Chapter[]
+
+  @@index([storyId, position])
+}
+
+model Scene {
+  id          String            @id @default(cuid())
+  storyId     String
+  story       Story             @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  actId       String?
+  act         Act?              @relation(fields: [actId], references: [id], onDelete: SetNull)
+  title       String
+  content     String            @db.Text
+  status      String            @default("idea")
+  inWorldTime String?
+  position    Float
+  deletedAt   DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  characters    SceneCharacter[]
+  themes        SceneTheme[]
+  plotThreads   ScenePlotThread[]
+  notes         Note[]
+  historyEvents HistoryEvent[]
+  chapters      ChapterScene[]
+
+  @@index([storyId, position])
+}
+
+model SceneCharacter {
+  sceneId     String
+  characterId String
+  arcNote     String?   @db.Text
+  scene       Scene     @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([sceneId, characterId])
+}
+
+model Theme {
+  id         String           @id @default(cuid())
+  storyId    String
+  story      Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name       String
+  color      String           @default("#6366f1")
+  scenes     SceneTheme[]
+  characters CharacterTheme[]
+  notes      NoteTheme[]
+
+  @@unique([storyId, name])
+}
+
+model SceneTheme {
+  sceneId String
+  themeId String
+  scene   Scene @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  @@id([sceneId, themeId])
+}
+
+model CharacterTheme {
+  characterId String
+  themeId     String
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  theme       Theme     @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  @@id([characterId, themeId])
+}
+
+model Note {
+  id        String      @id @default(cuid())
+  storyId   String
+  story     Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  sceneId   String?
+  scene     Scene?      @relation(fields: [sceneId], references: [id], onDelete: SetNull)
+  content   String      @db.Text
+  deletedAt DateTime?
+  createdAt DateTime    @default(now())
+  themes    NoteTheme[]
+
+  @@index([sceneId])
+}
+
+model NoteTheme {
+  noteId  String
+  themeId String
+  note    Note  @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  theme   Theme @relation(fields: [themeId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, themeId])
+}
+
+model WorldEntry {
+  id          String   @id @default(cuid())
+  storyId     String
+  story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  category    String
+  description String   @db.Text
+  deletedAt   DateTime?
+  createdAt   DateTime @default(now())
+}
+
+model PlotThread {
+  id          String                @id @default(cuid())
+  storyId     String
+  story       Story                 @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  status      String                @default("abierto")
+  description String?               @db.Text
+  deletedAt   DateTime?
+  createdAt   DateTime              @default(now())
+  scenes      ScenePlotThread[]
+  characters  PlotThreadCharacter[]
+  events      HistoryEventThread[]
+
+  @@index([storyId])
+}
+
+model ScenePlotThread {
+  sceneId      String
+  plotThreadId String
+  progressNote String?    @db.Text
+  scene        Scene      @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  plotThread   PlotThread @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
+
+  @@id([sceneId, plotThreadId])
+}
+
+model PlotThreadCharacter {
+  plotThreadId String
+  characterId  String
+  plotThread   PlotThread @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
+  character    Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([plotThreadId, characterId])
+}
+
+model Era {
+  id          String         @id @default(cuid())
+  storyId     String
+  story       Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  title       String
+  description String?        @db.Text
+  position    Float
+  deletedAt   DateTime?
+  events      HistoryEvent[]
+
+  @@index([storyId, position])
+}
+
+model HistoryEvent {
+  id          String                  @id @default(cuid())
+  storyId     String
+  story       Story                   @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  eraId       String?
+  era         Era?                    @relation(fields: [eraId], references: [id], onDelete: SetNull)
+  sceneId     String?
+  scene       Scene?                  @relation(fields: [sceneId], references: [id], onDelete: SetNull)
+  title       String
+  timeLabel   String?
+  description String?                 @db.Text
+  position    Float
+  deletedAt   DateTime?
+  createdAt   DateTime                @default(now())
+  characters  HistoryEventCharacter[]
+  threads     HistoryEventThread[]
+
+  @@index([storyId, position])
+  @@index([sceneId])
+  @@index([eraId, position])
+}
+
+model HistoryEventCharacter {
+  eventId     String
+  characterId String
+  note        String?      @db.Text
+  event       HistoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  character   Character    @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, characterId])
+}
+
+model HistoryEventThread {
+  eventId      String
+  plotThreadId String
+  note         String?      @db.Text
+  event        HistoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  plotThread   PlotThread   @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
+
+  @@id([eventId, plotThreadId])
+}
+
+model Chapter {
+  id        String         @id @default(cuid())
+  storyId   String
+  story     Story          @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  actId     String?
+  act       Act?           @relation(fields: [actId], references: [id], onDelete: SetNull)
+  title     String
+  content   String         @db.Text
+  position  Float
+  deletedAt DateTime?
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  scenes    ChapterScene[]
+  versions  ChapterVersion[]
+
+  @@index([storyId, position])
+}
+
+model ChapterScene {
+  chapterId String
+  sceneId   String
+  chapter   Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  scene     Scene   @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@id([chapterId, sceneId])
+}
+
+model ChapterVersion {
+  id        String   @id @default(cuid())
+  chapterId String
+  chapter   Chapter  @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+  title     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([chapterId, createdAt])
+}

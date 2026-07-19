@@ -1,0 +1,23 @@
+"use server";
+
+import { prisma } from "@/lib/prisma";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+
+export async function createStory(formData: FormData) {
+  const title = String(formData.get("title") ?? "").trim();
+  const description = String(formData.get("description") ?? "").trim();
+  if (!title) return;
+
+  const story = await prisma.story.create({
+    data: { title, description: description || null },
+  });
+
+  revalidatePath("/");
+  redirect(`/stories/${story.id}`);
+}
+
+export async function deleteStory(storyId: string) {
+  await prisma.story.delete({ where: { id: storyId } });
+  revalidatePath("/");
+}
