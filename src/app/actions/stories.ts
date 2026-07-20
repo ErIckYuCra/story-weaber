@@ -21,3 +21,10 @@ export async function deleteStory(storyId: string) {
   await prisma.story.delete({ where: { id: storyId } });
   revalidatePath("/");
 }
+
+export async function getAllStoriesForPicker(): Promise<{ id: string; title: string }[]> {
+  return prisma.story.findMany({
+    select: { id: true, title: true },
+    orderBy: { title: "asc" },
+  });
+}

@@ -32,6 +32,26 @@ export async function setSceneCharacters(
   revalidatePath(`/stories/${storyId}`);
 }
 
+export async function toggleCharacterScene(
+  storyId: string,
+  characterId: string,
+  sceneId: string,
+  attach: boolean,
+) {
+  if (attach) {
+    await prisma.sceneCharacter.upsert({
+      where: { sceneId_characterId: { sceneId, characterId } },
+      create: { sceneId, characterId },
+      update: {},
+    });
+  } else {
+    await prisma.sceneCharacter
+      .delete({ where: { sceneId_characterId: { sceneId, characterId } } })
+      .catch(() => {});
+  }
+  revalidatePath(`/stories/${storyId}`);
+}
+
 export async function updateArcNote(
   storyId: string,
   sceneId: string,

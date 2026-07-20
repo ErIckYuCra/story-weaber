@@ -3,9 +3,19 @@
 import { useState } from "react";
 import { updateEra, deleteEra } from "@/app/actions/eras";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import type { EraItem } from "./BackstoryZone";
 
-export function EraDetailPanel({ storyId, era }: { storyId: string; era: EraItem }) {
+export function EraDetailPanel({
+  storyId,
+  era,
+  onSelectNote,
+}: {
+  storyId: string;
+  era: EraItem;
+  onSelectNote: (id: string) => void;
+}) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
   return (
@@ -28,7 +38,7 @@ export function EraDetailPanel({ storyId, era }: { storyId: string; era: EraItem
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Notas de esta era
           </label>
-          <textarea
+          <LinkableTextarea
             name="description"
             defaultValue={era.description ?? ""}
             rows={8}
@@ -43,6 +53,8 @@ export function EraDetailPanel({ storyId, era }: { storyId: string; era: EraItem
           Guardar cambios
         </button>
       </form>
+
+      <LinkedNotesSection notes={era.noteLinks.map((n) => n.note)} onSelectNote={onSelectNote} />
 
       <button
         onClick={() => setIsDeleteOpen(true)}

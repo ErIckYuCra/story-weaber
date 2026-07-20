@@ -12,12 +12,13 @@ export type TrashType =
   | "thread"
   | "era"
   | "event"
-  | "chapter";
+  | "chapter"
+  | "theme";
 
 export type TrashItem = { id: string; label: string; deletedAt: Date };
 
 export async function getTrash(storyId: string) {
-  const [characters, acts, scenes, notes, worldEntries, threads, eras, events, chapters] =
+  const [characters, acts, scenes, notes, worldEntries, threads, eras, events, chapters, themes] =
     await Promise.all([
       prisma.character.findMany({
         where: { storyId, deletedAt: { not: null } },
@@ -55,6 +56,10 @@ export async function getTrash(storyId: string) {
         where: { storyId, deletedAt: { not: null } },
         select: { id: true, title: true, deletedAt: true },
       }),
+      prisma.theme.findMany({
+        where: { storyId, deletedAt: { not: null } },
+        select: { id: true, name: true, deletedAt: true },
+      }),
     ]);
 
   return {
@@ -71,6 +76,7 @@ export async function getTrash(storyId: string) {
     era: eras.map((e) => ({ id: e.id, label: e.title, deletedAt: e.deletedAt! })),
     event: events.map((e) => ({ id: e.id, label: e.title, deletedAt: e.deletedAt! })),
     chapter: chapters.map((c) => ({ id: c.id, label: c.title, deletedAt: c.deletedAt! })),
+    theme: themes.map((t) => ({ id: t.id, label: t.name, deletedAt: t.deletedAt! })),
   } satisfies Record<TrashType, TrashItem[]>;
 }
 
@@ -102,6 +108,9 @@ export async function restoreTrashItem(storyId: string, type: TrashType, id: str
       break;
     case "chapter":
       await prisma.chapter.update({ where: { id }, data: { deletedAt: null } });
+      break;
+    case "theme":
+      await prisma.theme.update({ where: { id }, data: { deletedAt: null } });
       break;
   }
   revalidatePath(`/stories/${storyId}`);
@@ -135,6 +144,9 @@ export async function purgeTrashItem(storyId: string, type: TrashType, id: strin
       break;
     case "chapter":
       await prisma.chapter.delete({ where: { id } });
+      break;
+    case "theme":
+      await prisma.theme.delete({ where: { id } });
       break;
   }
   revalidatePath(`/stories/${storyId}`);

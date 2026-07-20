@@ -33,6 +33,7 @@ model Story {
   eras           Era[]
   chapters       Chapter[]
   dailyLogs      DailyWritingLog[]
+  themeRelationships ThemeRelationship[]
 }
 
 model DailyWritingLog {
@@ -52,9 +53,13 @@ model Character {
   name           String
   description    String                  @db.Text
   want           String?                 @db.Text
+  secretDesire   String?                 @db.Text
   need           String?                 @db.Text
   wound          String?                 @db.Text
   arcChange      String?                 @db.Text
+  boardX         Float                   @default(0)
+  boardY         Float                   @default(0)
+  boardZ         Int                     @default(0)
   deletedAt      DateTime?
   createdAt      DateTime                @default(now())
   updatedAt      DateTime                @updatedAt
@@ -64,6 +69,8 @@ model Character {
   relationshipsB CharacterRelationship[] @relation("RelationshipCharacterB")
   plotThreads    PlotThreadCharacter[]
   events         HistoryEventCharacter[]
+  noteLinks      NoteCharacter[]
+  worldEntries   WorldEntryCharacter[]
 
   @@index([storyId])
 }
@@ -77,6 +84,7 @@ model CharacterRelationship {
   characterBId String
   characterB   Character @relation("RelationshipCharacterB", fields: [characterBId], references: [id], onDelete: Cascade)
   label        String
+  mutual       Boolean   @default(false)
   createdAt    DateTime  @default(now())
 
   @@index([storyId])
@@ -92,6 +100,7 @@ model Act {
   deletedAt   DateTime?
   scenes      Scene[]
   chapters    Chapter[]
+  noteLinks   NoteAct[]
 
   @@index([storyId, position])
 }
@@ -116,31 +125,68 @@ model Scene {
   notes         Note[]
   historyEvents HistoryEvent[]
   chapters      ChapterScene[]
+  worldEntries  WorldEntryScene[]
 
   @@index([storyId, position])
 }
 
 model SceneCharacter {
-  sceneId     String
+  id          String    @id @default(cuid())
+  sceneId     String?
   characterId String
   arcNote     String?   @db.Text
-  scene       Scene     @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  scene       Scene?    @relation(fields: [sceneId], references: [id], onDelete: SetNull)
   character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
-  @@id([sceneId, characterId])
+  @@unique([sceneId, characterId])
+  @@index([characterId])
 }
 
 model Theme {
-  id         String           @id @default(cuid())
-  storyId    String
-  story      Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  name       String
-  color      String           @default("#6366f1")
-  scenes     SceneTheme[]
-  characters CharacterTheme[]
-  notes      NoteTheme[]
+  id             String              @id @default(cuid())
+  storyId        String
+  story          Story               @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  name           String
+  color          String              @default("#6366f1")
+  description    String?             @db.Text
+  resolution     String?             @db.Text
+  boardX         Float               @default(0)
+  boardY         Float               @default(0)
+  boardZ         Int                 @default(0)
+  deletedAt      DateTime?
+  scenes         SceneTheme[]
+  characters     CharacterTheme[]
+  notes          NoteTheme[]
+  aphorisms      ThemeAphorism[]
+  relationshipsA ThemeRelationship[] @relation("ThemeRelationshipA")
+  relationshipsB ThemeRelationship[] @relation("ThemeRelationshipB")
 
-  @@unique([storyId, name])
+  @@index([storyId])
+}
+
+model ThemeAphorism {
+  id        String   @id @default(cuid())
+  themeId   String
+  theme     Theme    @relation(fields: [themeId], references: [id], onDelete: Cascade)
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([themeId])
+}
+
+model ThemeRelationship {
+  id        String   @id @default(cuid())
+  storyId   String
+  story     Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  themeAId  String
+  themeA    Theme    @relation("ThemeRelationshipA", fields: [themeAId], references: [id], onDelete: Cascade)
+  themeBId  String
+  themeB    Theme    @relation("ThemeRelationshipB", fields: [themeBId], references: [id], onDelete: Cascade)
+  label     String
+  note      String?  @db.Text
+  createdAt DateTime @default(now())
+
+  @@index([storyId])
 }
 
 model SceneTheme {
@@ -162,17 +208,49 @@ model CharacterTheme {
 }
 
 model Note {
-  id        String      @id @default(cuid())
-  storyId   String
-  story     Story       @relation(fields: [storyId], references: [id], onDelete: Cascade)
-  sceneId   String?
-  scene     Scene?      @relation(fields: [sceneId], references: [id], onDelete: SetNull)
-  content   String      @db.Text
-  deletedAt DateTime?
-  createdAt DateTime    @default(now())
-  themes    NoteTheme[]
+  id            String           @id @default(cuid())
+  storyId       String
+  story         Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  sceneId       String?
+  scene         Scene?           @relation(fields: [sceneId], references: [id], onDelete: SetNull)
+  content       String           @db.Text
+  category      String           @default("idea")
+  resolved      Boolean          @default(false)
+  flaggedNew    Boolean          @default(false)
+  boardX        Float            @default(0)
+  boardY        Float            @default(0)
+  boardZ        Int              @default(0)
+  convertedToType String?
+  convertedToId   String?
+  deletedAt     DateTime?
+  createdAt     DateTime         @default(now())
+  themes        NoteTheme[]
+  characters    NoteCharacter[]
+  plotThreads   NotePlotThread[]
+  acts          NoteAct[]
+  historyEvents NoteEvent[]
+  eras          NoteEra[]
+  worldEntries  NoteWorldEntry[]
 
   @@index([sceneId])
+}
+
+model NoteEra {
+  noteId String
+  eraId  String
+  note   Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  era    Era  @relation(fields: [eraId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, eraId])
+}
+
+model NoteWorldEntry {
+  noteId       String
+  worldEntryId String
+  note         Note       @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  worldEntry   WorldEntry @relation(fields: [worldEntryId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, worldEntryId])
 }
 
 model NoteTheme {
@@ -184,6 +262,42 @@ model NoteTheme {
   @@id([noteId, themeId])
 }
 
+model NoteCharacter {
+  noteId      String
+  characterId String
+  note        Note      @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  character   Character @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, characterId])
+}
+
+model NotePlotThread {
+  noteId       String
+  plotThreadId String
+  note         Note       @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  plotThread   PlotThread @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, plotThreadId])
+}
+
+model NoteAct {
+  noteId String
+  actId  String
+  note   Note @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  act    Act  @relation(fields: [actId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, actId])
+}
+
+model NoteEvent {
+  noteId  String
+  eventId String
+  note    Note         @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  event   HistoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@id([noteId, eventId])
+}
+
 model WorldEntry {
   id          String   @id @default(cuid())
   storyId     String
@@ -193,6 +307,28 @@ model WorldEntry {
   description String   @db.Text
   deletedAt   DateTime?
   createdAt   DateTime @default(now())
+  scenes      WorldEntryScene[]
+  characters  WorldEntryCharacter[]
+  noteLinks   NoteWorldEntry[]
+}
+
+model WorldEntryScene {
+  worldEntryId String
+  sceneId      String
+  note         String?    @db.Text
+  worldEntry   WorldEntry @relation(fields: [worldEntryId], references: [id], onDelete: Cascade)
+  scene        Scene      @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+
+  @@id([worldEntryId, sceneId])
+}
+
+model WorldEntryCharacter {
+  worldEntryId String
+  characterId  String
+  worldEntry   WorldEntry @relation(fields: [worldEntryId], references: [id], onDelete: Cascade)
+  character    Character  @relation(fields: [characterId], references: [id], onDelete: Cascade)
+
+  @@id([worldEntryId, characterId])
 }
 
 model PlotThread {
@@ -207,18 +343,21 @@ model PlotThread {
   scenes      ScenePlotThread[]
   characters  PlotThreadCharacter[]
   events      HistoryEventThread[]
+  noteLinks   NotePlotThread[]
 
   @@index([storyId])
 }
 
 model ScenePlotThread {
-  sceneId      String
+  id           String     @id @default(cuid())
+  sceneId      String?
   plotThreadId String
   progressNote String?    @db.Text
-  scene        Scene      @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  scene        Scene?     @relation(fields: [sceneId], references: [id], onDelete: SetNull)
   plotThread   PlotThread @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
 
-  @@id([sceneId, plotThreadId])
+  @@unique([sceneId, plotThreadId])
+  @@index([plotThreadId])
 }
 
 model PlotThreadCharacter {
@@ -239,6 +378,7 @@ model Era {
   position    Float
   deletedAt   DateTime?
   events      HistoryEvent[]
+  noteLinks   NoteEra[]
 
   @@index([storyId, position])
 }
@@ -259,6 +399,7 @@ model HistoryEvent {
   createdAt   DateTime                @default(now())
   characters  HistoryEventCharacter[]
   threads     HistoryEventThread[]
+  noteLinks   NoteEvent[]
 
   @@index([storyId, position])
   @@index([sceneId])
@@ -266,23 +407,27 @@ model HistoryEvent {
 }
 
 model HistoryEventCharacter {
-  eventId     String
+  id          String        @id @default(cuid())
+  eventId     String?
   characterId String
-  note        String?      @db.Text
-  event       HistoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  character   Character    @relation(fields: [characterId], references: [id], onDelete: Cascade)
+  note        String?       @db.Text
+  event       HistoryEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  character   Character     @relation(fields: [characterId], references: [id], onDelete: Cascade)
 
-  @@id([eventId, characterId])
+  @@unique([eventId, characterId])
+  @@index([characterId])
 }
 
 model HistoryEventThread {
-  eventId      String
+  id           String        @id @default(cuid())
+  eventId      String?
   plotThreadId String
-  note         String?      @db.Text
-  event        HistoryEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  plotThread   PlotThread   @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
+  note         String?       @db.Text
+  event        HistoryEvent? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  plotThread   PlotThread    @relation(fields: [plotThreadId], references: [id], onDelete: Cascade)
 
-  @@id([eventId, plotThreadId])
+  @@unique([eventId, plotThreadId])
+  @@index([plotThreadId])
 }
 
 model Chapter {

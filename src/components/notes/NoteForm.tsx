@@ -2,6 +2,8 @@
 
 import { createNote } from "@/app/actions/notes";
 import { Select } from "@/components/ui/Select";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { NOTE_CATEGORY_OPTIONS } from "@/lib/noteCategory";
 
 export function NoteForm({
   storyId,
@@ -23,14 +25,18 @@ export function NoteForm({
         <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
           Idea suelta
         </label>
-        <textarea
+        <LinkableTextarea
           name="content"
+          defaultValue=""
           required
-          autoFocus
           rows={6}
           placeholder="Una idea, un diálogo, un cabo suelto..."
           className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-[15px] leading-relaxed font-serif focus:outline-none focus:ring-2 focus:ring-orange-600"
         />
+      </div>
+      <div className="flex flex-col gap-1.5">
+        <label className="text-sm font-medium text-stone-700 dark:text-stone-300">Tipo</label>
+        <Select name="category" defaultValue="idea" options={[...NOTE_CATEGORY_OPTIONS]} />
       </div>
       <div className="flex flex-col gap-1.5">
         <label className="text-sm font-medium text-stone-700 dark:text-stone-300">

@@ -10,7 +10,11 @@ import {
 import { Select } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
-import { ThreadTimeline } from "./ThreadTimeline";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { ThreadNoteRow } from "./ThreadNoteRow";
+import { EventThreadNoteRow } from "./EventThreadNoteRow";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
+import type { EventItem } from "@/components/backstory/BackstoryZone";
 
 export type PlotThreadItem = {
   id: string;
@@ -18,11 +22,12 @@ export type PlotThreadItem = {
   status: string;
   description: string | null;
   scenes: {
-    sceneId: string;
+    sceneId: string | null;
     progressNote: string | null;
-    scene: { id: string; title: string; position: number };
+    scene: { id: string; title: string; position: number; content: string } | null;
   }[];
   characters: { characterId: string }[];
+  noteLinks: { note: { id: string; content: string } }[];
 };
 
 const STATUS_OPTIONS = [
@@ -35,26 +40,29 @@ export function PlotThreadDetailPanel({
   thread,
   allScenes,
   allCharacters,
+  historyEvents,
+  onSelectNote,
 }: {
   storyId: string;
   thread: PlotThreadItem;
   allScenes: { id: string; title: string }[];
   allCharacters: { id: string; name: string }[];
+  historyEvents: EventItem[];
+  onSelectNote: (id: string) => void;
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [addSceneId, setAddSceneId] = useState("");
-  const linkedSceneIds = new Set(thread.scenes.map((s) => s.sceneId));
+  const linkedScenes = thread.scenes.filter(
+    (s): s is typeof s & { sceneId: string; scene: NonNullable<typeof s.scene> } =>
+      s.sceneId !== null && s.scene !== null,
+  );
+  const linkedSceneIds = new Set(linkedScenes.map((s) => s.sceneId));
   const linkedCharacterIds = new Set(thread.characters.map((c) => c.characterId));
   const unlinkedScenes = allScenes.filter((s) => !linkedSceneIds.has(s.id));
-
-  const timelineScenes = [...thread.scenes]
-    .sort((a, b) => a.scene.position - b.scene.position)
-    .map((s) => ({
-      id: s.scene.id,
-      title: s.scene.title,
-      progressNote: s.progressNote ?? "",
-    }));
+  const linkedEvents = historyEvents.filter((e) =>
+    e.threads.some((t) => t.plotThreadId === thread.id),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,7 +86,7 @@ export function PlotThreadDetailPanel({
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Descripción
           </label>
-          <textarea
+          <LinkableTextarea
             name="description"
             defaultValue={thread.description ?? ""}
             rows={5}
@@ -95,9 +103,23 @@ export function PlotThreadDetailPanel({
 
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
-          Línea de tiempo del hilo
+          Escenas vinculadas
         </h3>
-        <ThreadTimeline storyId={storyId} plotThreadId={thread.id} scenes={timelineScenes} />
+        {linkedScenes.length > 0 && (
+          <div className="flex flex-col gap-2 mb-3">
+            {linkedScenes.map((s) => (
+              <ThreadNoteRow
+                key={s.sceneId}
+                storyId={storyId}
+                sceneId={s.sceneId}
+                sceneTitle={s.scene.title}
+                plotThreadId={thread.id}
+                initialNote={s.progressNote ?? ""}
+                sceneContent={s.scene.content}
+              />
+            ))}
+          </div>
+        )}
 
         {unlinkedScenes.length > 0 && (
           <div className="mt-3 flex items-center gap-2">
@@ -124,6 +146,29 @@ export function PlotThreadDetailPanel({
         )}
       </div>
 
+      {linkedEvents.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
+            Eventos de backstory vinculados
+          </h3>
+          <div className="flex flex-col gap-2">
+            {linkedEvents.map((event) => (
+              <EventThreadNoteRow
+                key={event.id}
+                storyId={storyId}
+                eventId={event.id}
+                eventTitle={event.title}
+                plotThreadId={thread.id}
+                initialNote={
+                  event.threads.find((t) => t.plotThreadId === thread.id)?.note ?? ""
+                }
+                eventDescription={event.description ?? ""}
+              />
+            ))}
+          </div>
+        </div>
+      )}
+
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
           Personajes que llevan este hilo
@@ -148,6 +193,8 @@ export function PlotThreadDetailPanel({
           </div>
         )}
       </div>
+
+      <LinkedNotesSection notes={thread.noteLinks.map((n) => n.note)} onSelectNote={onSelectNote} />
 
       <button
         onClick={() => setIsDeleteOpen(true)}

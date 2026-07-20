@@ -8,6 +8,9 @@ import { ThemeToggleList } from "@/components/themes/ThemeToggleList";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { Select } from "@/components/ui/Select";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { UnlinkedMentionsWarning } from "@/components/characters/UnlinkedMentionsWarning";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import { countWords } from "@/lib/wordcount";
 import { SCENE_STATUS_OPTIONS } from "@/lib/sceneStatus";
 import type { SceneItem } from "./ActTimeline";
@@ -20,11 +23,13 @@ export function SceneDetailPanel({
   scene,
   allCharacters,
   allThemes,
+  onSelectNote,
 }: {
   storyId: string;
   scene: SceneItem;
   allCharacters: Character[];
   allThemes: Theme[];
+  onSelectNote: (id: string) => void;
 }) {
   const linkedIds = new Set(scene.characters.map((c) => c.characterId));
   const [selectedIds, setSelectedIds] = useState<Set<string>>(linkedIds);
@@ -67,7 +72,7 @@ export function SceneDetailPanel({
             </label>
             <span className="text-xs text-stone-400">{countWords(scene.content)} palabras</span>
           </div>
-          <textarea
+          <LinkableTextarea
             name="content"
             defaultValue={scene.content}
             rows={8}
@@ -105,6 +110,14 @@ export function SceneDetailPanel({
         <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
           Personajes en esta escena
         </h3>
+        <div className="mb-2">
+          <UnlinkedMentionsWarning
+            content={scene.content}
+            allCharacters={allCharacters}
+            linkedIds={selectedIds}
+            onLink={toggle}
+          />
+        </div>
         {allCharacters.length === 0 ? (
           <p className="text-sm text-stone-400">Aún no has creado personajes.</p>
         ) : (
@@ -140,6 +153,8 @@ export function SceneDetailPanel({
           }
         />
       </div>
+
+      <LinkedNotesSection notes={scene.notes} onSelectNote={onSelectNote} />
 
       <button
         onClick={() => setIsDeleteOpen(true)}

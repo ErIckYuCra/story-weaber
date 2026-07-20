@@ -9,6 +9,8 @@ import { SidePanel } from "@/components/ui/SidePanel";
 import { countWords } from "@/lib/wordcount";
 import type { ChapterItem } from "./ChapterList";
 import { ChapterHistoryPanel } from "./ChapterHistoryPanel";
+import { IconClock, IconPencil, IconCheck, IconTrash } from "@/components/ui/icons";
+import { Linkified } from "./EntityLinkedText";
 
 type SaveState = "saved" | "pending" | "saving";
 
@@ -29,6 +31,7 @@ export function ChapterEditor({
   const [content, setContent] = useState(chapter.content);
   const [actId, setActId] = useState(chapter.actId ?? "");
   const [saveState, setSaveState] = useState<SaveState>("saved");
+  const [isEditing, setIsEditing] = useState(false);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const linkedSceneIds = new Set(chapter.scenes.map((s) => s.sceneId));
 
@@ -82,21 +85,55 @@ export function ChapterEditor({
           </span>
           <button
             onClick={() => setIsHistoryOpen(true)}
-            className="text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
+            className="flex items-center gap-1 text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
           >
-            🕐 Historial
+            <IconClock className="h-3.5 w-3.5" /> Historial
+          </button>
+          <button
+            onClick={() => setIsEditing((v) => !v)}
+            className={`flex items-center gap-1 text-xs font-medium transition-colors ${
+              isEditing
+                ? "text-orange-700 dark:text-orange-500"
+                : "text-stone-500 hover:text-orange-700 dark:hover:text-orange-500"
+            }`}
+          >
+            {isEditing ? (
+              <>
+                <IconCheck className="h-3.5 w-3.5" /> Terminar edición
+              </>
+            ) : (
+              <>
+                <IconPencil className="h-3.5 w-3.5" /> Editar
+              </>
+            )}
+          </button>
+          <button
+            onClick={() => setIsDeleteOpen(true)}
+            className="ml-auto flex items-center gap-1 text-xs font-medium text-stone-400 hover:text-red-500 transition-colors"
+            aria-label="Borrar capítulo"
+            title="Borrar capítulo"
+          >
+            <IconTrash className="h-3.5 w-3.5" /> Borrar
           </button>
         </div>
 
-        <textarea
-          value={content}
-          onChange={(e) => {
-            setContent(e.target.value);
-            scheduleSave(title, e.target.value, actId);
-          }}
-          placeholder="Escribe aquí..."
-          className="min-h-[50vh] flex-1 resize-none border-none bg-transparent text-[16px] leading-loose font-serif text-stone-900 dark:text-stone-100 focus:outline-none"
-        />
+        {isEditing ? (
+          <textarea
+            value={content}
+            onChange={(e) => {
+              setContent(e.target.value);
+              scheduleSave(title, e.target.value, actId);
+            }}
+            placeholder="Escribe aquí..."
+            className="min-h-[50vh] flex-1 resize-none border-none bg-transparent text-[16px] leading-loose font-serif text-stone-900 dark:text-stone-100 focus:outline-none"
+          />
+        ) : (
+          <div className="min-h-[50vh] flex-1 whitespace-pre-wrap text-[16px] leading-loose font-serif text-stone-900 dark:text-stone-100">
+            {content ? <Linkified text={content} /> : (
+              <span className="text-stone-400">Este capítulo aún no tiene texto.</span>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="mt-6 border-t border-stone-200 dark:border-stone-800 pt-4">
@@ -120,13 +157,6 @@ export function ChapterEditor({
           </div>
         )}
       </div>
-
-      <button
-        onClick={() => setIsDeleteOpen(true)}
-        className="mt-4 self-start text-sm text-red-500 hover:underline"
-      >
-        Borrar capítulo
-      </button>
 
       <ConfirmDialog
         isOpen={isDeleteOpen}

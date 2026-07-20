@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { importStoryData } from "@/app/actions/backup";
+import { IconUpload } from "@/components/ui/icons";
 
 export function ImportStoryButton() {
   const router = useRouter();
@@ -38,9 +39,9 @@ export function ImportStoryButton() {
       <button
         onClick={() => inputRef.current?.click()}
         disabled={isImporting}
-        className="rounded-lg border border-stone-300 dark:border-stone-700 px-4 py-2 text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors disabled:opacity-50"
+        className="flex items-center gap-2 rounded-lg border border-stone-300 dark:border-stone-700 px-4 py-2 text-sm font-medium text-stone-600 dark:text-stone-300 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors disabled:opacity-50"
       >
-        {isImporting ? "Importando…" : "⬆ Importar historia"}
+        <IconUpload className="h-4 w-4" /> {isImporting ? "Importando…" : "Importar historia"}
       </button>
       <input
         ref={inputRef}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { deleteStory } from "@/app/actions/stories";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { IconTrash } from "@/components/ui/icons";
 
 type StoryCardProps = {
   id: string;
@@ -26,11 +27,11 @@ export function StoryCard({ id, title, description }: StoryCardProps) {
       </Link>
       <button
         onClick={() => setIsDeleteOpen(true)}
-        className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 rounded p-0.5 text-stone-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 focus-visible:ring-2 focus-visible:ring-red-400 transition-opacity text-lg leading-none"
+        className="absolute top-4 right-4 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 rounded-lg p-1.5 text-stone-400 hover:bg-red-50 hover:text-red-500 dark:hover:bg-red-950/40 focus-visible:ring-2 focus-visible:ring-red-400 transition-opacity"
         aria-label="Borrar historia"
         title="Borrar historia"
       >
-        ×
+        <IconTrash className="h-4 w-4" />
       </button>
 
       <ConfirmDialog

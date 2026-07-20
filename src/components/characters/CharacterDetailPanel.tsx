@@ -1,13 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { updateCharacter, deleteCharacter } from "@/app/actions/characters";
 import { toggleCharacterTheme } from "@/app/actions/themes";
-import { CharacterTimeline } from "./CharacterTimeline";
+import { toggleCharacterScene } from "@/app/actions/scene-characters";
 import { RelationshipSection, type RelationshipItem } from "./RelationshipSection";
 import { ThemeToggleList } from "@/components/themes/ThemeToggleList";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Select } from "@/components/ui/Select";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { ArcNoteRow } from "./ArcNoteRow";
+import { EventArcNoteRow } from "./EventArcNoteRow";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import type { SceneItem } from "@/components/acts-scenes/ActTimeline";
+import type { EventItem } from "@/components/backstory/BackstoryZone";
 import type { Theme } from "@/lib/types";
 
 type Character = {
@@ -15,31 +21,45 @@ type Character = {
   name: string;
   description: string;
   want: string | null;
+  secretDesire: string | null;
   need: string | null;
   wound: string | null;
   arcChange: string | null;
   themes: { themeId: string }[];
+  noteLinks: { note: { id: string; content: string } }[];
 };
 
 export function CharacterDetailPanel({
   storyId,
   character,
-  scenes,
   allThemes,
   allCharacters,
   relationships,
+  scenes,
+  historyEvents,
+  onSelectNote,
 }: {
   storyId: string;
   character: Character;
-  scenes: SceneItem[];
   allThemes: Theme[];
   allCharacters: { id: string; name: string }[];
   relationships: RelationshipItem[];
+  scenes: SceneItem[];
+  historyEvents: EventItem[];
+  onSelectNote: (id: string) => void;
 }) {
-  const arcScenes = scenes
-    .filter((s) => s.characters.some((sc) => sc.characterId === character.id))
-    .sort((a, b) => a.position - b.position);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
+  const [addSceneId, setAddSceneId] = useState("");
+  const linkedScenes = scenes.filter((s) =>
+    s.characters.some((c) => c.characterId === character.id),
+  );
+  const linkedEvents = historyEvents.filter((e) =>
+    e.characters.some((c) => c.characterId === character.id),
+  );
+  const unlinkedScenes = scenes.filter(
+    (s) => !s.characters.some((c) => c.characterId === character.id),
+  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -61,7 +81,7 @@ export function CharacterDetailPanel({
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Descripción
           </label>
-          <textarea
+          <LinkableTextarea
             name="description"
             defaultValue={character.description}
             rows={5}
@@ -76,7 +96,7 @@ export function CharacterDetailPanel({
             <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
               Qué quiere (objetivo externo)
             </label>
-            <textarea
+            <LinkableTextarea
               name="want"
               defaultValue={character.want ?? ""}
               rows={2}
@@ -85,9 +105,20 @@ export function CharacterDetailPanel({
           </div>
           <div className="flex flex-col gap-1.5">
             <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
+              Deseo secreto (lo que en el fondo quiere, sin admitirlo)
+            </label>
+            <LinkableTextarea
+              name="secretDesire"
+              defaultValue={character.secretDesire ?? ""}
+              rows={2}
+              className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
               Qué necesita (lo que realmente le falta)
             </label>
-            <textarea
+            <LinkableTextarea
               name="need"
               defaultValue={character.need ?? ""}
               rows={2}
@@ -98,7 +129,7 @@ export function CharacterDetailPanel({
             <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
               Herida o mentira que cree
             </label>
-            <textarea
+            <LinkableTextarea
               name="wound"
               defaultValue={character.wound ?? ""}
               rows={2}
@@ -109,7 +140,7 @@ export function CharacterDetailPanel({
             <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
               Cómo cambia al final
             </label>
-            <textarea
+            <LinkableTextarea
               name="arcChange"
               defaultValue={character.arcChange ?? ""}
               rows={2}
@@ -127,25 +158,74 @@ export function CharacterDetailPanel({
 
       <div>
         <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
-          Línea de tiempo del personaje
+          Escenas vinculadas
         </h3>
-        {arcScenes.length === 0 ? (
-          <p className="text-sm text-stone-400">
-            Este personaje aún no aparece en ninguna escena.
-          </p>
-        ) : (
-          <CharacterTimeline
-            storyId={storyId}
-            characterId={character.id}
-            scenes={arcScenes.map((scene) => ({
-              id: scene.id,
-              title: scene.title,
-              arcNote:
-                scene.characters.find((sc) => sc.characterId === character.id)?.arcNote ?? "",
-            }))}
-          />
+        {linkedScenes.length > 0 && (
+          <div className="flex flex-col gap-2 mb-3">
+            {linkedScenes.map((scene) => (
+              <ArcNoteRow
+                key={scene.id}
+                storyId={storyId}
+                sceneId={scene.id}
+                sceneTitle={scene.title}
+                characterId={character.id}
+                initialNote={
+                  scene.characters.find((c) => c.characterId === character.id)?.arcNote ?? ""
+                }
+                sceneContent={scene.content}
+              />
+            ))}
+          </div>
+        )}
+        {unlinkedScenes.length > 0 && (
+          <div className="mt-3 flex items-center gap-2">
+            <Select
+              value={addSceneId}
+              onChange={setAddSceneId}
+              options={[
+                { value: "", label: "Elegir escena..." },
+                ...unlinkedScenes.map((s) => ({ value: s.id, label: s.title })),
+              ]}
+            />
+            <button
+              onClick={() => {
+                if (!addSceneId) return;
+                startTransition(() =>
+                  toggleCharacterScene(storyId, character.id, addSceneId, true),
+                );
+                setAddSceneId("");
+              }}
+              disabled={isPending}
+              className="shrink-0 rounded-lg bg-orange-700 px-3 py-2 text-sm font-medium text-white hover:bg-orange-600 transition-colors disabled:opacity-50"
+            >
+              + Agregar
+            </button>
+          </div>
         )}
       </div>
+
+      {linkedEvents.length > 0 && (
+        <div>
+          <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
+            Eventos de backstory vinculados
+          </h3>
+          <div className="flex flex-col gap-2">
+            {linkedEvents.map((event) => (
+              <EventArcNoteRow
+                key={event.id}
+                storyId={storyId}
+                eventId={event.id}
+                eventTitle={event.title}
+                characterId={character.id}
+                initialNote={
+                  event.characters.find((c) => c.characterId === character.id)?.note ?? ""
+                }
+                eventDescription={event.description ?? ""}
+              />
+            ))}
+          </div>
+        </div>
+      )}
 
       <RelationshipSection
         storyId={storyId}
@@ -153,6 +233,11 @@ export function CharacterDetailPanel({
         characterName={character.name}
         allCharacters={allCharacters}
         relationships={relationships}
+      />
+
+      <LinkedNotesSection
+        notes={character.noteLinks.map((n) => n.note)}
+        onSelectNote={onSelectNote}
       />
 
       <div>

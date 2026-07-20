@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { IconX } from "@/components/ui/icons";
 
 type SidePanelProps = {
   isOpen: boolean;
@@ -34,16 +35,16 @@ export function SidePanel({ isOpen, onClose, title, children }: SidePanelProps) 
           isOpen ? "translate-x-0" : "translate-x-full"
         }`}
       >
-        <div className="flex items-center justify-between border-b border-stone-200 dark:border-stone-800 px-5 py-4">
-          <h2 className="font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">
+        <div className="flex items-start justify-between gap-3 border-b border-stone-200 dark:border-stone-800 px-5 py-4">
+          <h2 className="min-w-0 break-words font-serif text-lg font-semibold text-stone-900 dark:text-stone-50">
             {title}
           </h2>
           <button
             onClick={onClose}
-            className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200 text-xl leading-none"
+            className="shrink-0 rounded-lg p-1.5 text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
             aria-label="Cerrar"
           >
-            ×
+            <IconX className="h-5 w-5" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>

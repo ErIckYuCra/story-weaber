@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { exportStoryOutline } from "@/app/actions/outline";
+import { IconBook } from "@/components/ui/icons";
 
 export function OutlineExportButton({
   storyId,
@@ -34,10 +35,10 @@ export function OutlineExportButton({
     <button
       onClick={handleExport}
       disabled={isExporting}
-      className="text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors disabled:opacity-50"
+      className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-orange-700 dark:hover:text-orange-500 transition-colors disabled:opacity-50"
       title="Descarga personajes, mundo, backstory y la trama por actos en un documento legible"
     >
-      {isExporting ? "Exportando…" : "📖 Biblia de la historia"}
+      <IconBook className="h-4 w-4" /> {isExporting ? "Exportando…" : "Biblia de la historia"}
     </button>
   );
 }

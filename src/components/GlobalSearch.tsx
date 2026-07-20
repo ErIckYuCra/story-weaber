@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 
-type ResultType = "character" | "scene" | "note" | "world" | "thread" | "history";
+type ResultType = "character" | "scene" | "note" | "world" | "thread" | "history" | "chapter" | "theme";
 
 type SearchResult = {
   id: string;
@@ -18,6 +18,8 @@ const TYPE_LABELS: Record<ResultType, string> = {
   world: "Mundo",
   thread: "Hilo",
   history: "Antecedente",
+  chapter: "Capítulo",
+  theme: "Tema",
 };
 
 export function GlobalSearch({
@@ -27,6 +29,8 @@ export function GlobalSearch({
   worldEntries,
   plotThreads,
   historyEvents,
+  chapters,
+  themes,
   onNavigate,
 }: {
   characters: { id: string; name: string }[];
@@ -35,6 +39,8 @@ export function GlobalSearch({
   worldEntries: { id: string; title: string }[];
   plotThreads: { id: string; title: string }[];
   historyEvents: { id: string; title: string }[];
+  chapters: { id: string; title: string; content: string }[];
+  themes: { id: string; name: string; description: string | null }[];
   onNavigate: (type: ResultType, id: string) => void;
 }) {
   const [query, setQuery] = useState("");
@@ -80,8 +86,18 @@ export function GlobalSearch({
         out.push({ id: h.id, type: "history", title: h.title, subtitle: TYPE_LABELS.history });
       }
     }
+    for (const ch of chapters) {
+      if (ch.title.toLowerCase().includes(q) || ch.content.toLowerCase().includes(q)) {
+        out.push({ id: ch.id, type: "chapter", title: ch.title, subtitle: TYPE_LABELS.chapter });
+      }
+    }
+    for (const th of themes) {
+      if (th.name.toLowerCase().includes(q) || (th.description ?? "").toLowerCase().includes(q)) {
+        out.push({ id: th.id, type: "theme", title: th.name, subtitle: TYPE_LABELS.theme });
+      }
+    }
     return out.slice(0, 8);
-  }, [query, characters, scenes, notes, worldEntries, plotThreads, historyEvents]);
+  }, [query, characters, scenes, notes, worldEntries, plotThreads, historyEvents, chapters, themes]);
 
   return (
     <div className="relative w-full max-w-xs">

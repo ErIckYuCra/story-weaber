@@ -14,6 +14,7 @@ const TYPE_LABELS: Record<TrashType, string> = {
   era: "Eras",
   event: "Eventos",
   chapter: "Capítulos",
+  theme: "Temas",
 };
 
 type TrashData = Awaited<ReturnType<typeof getTrash>>;

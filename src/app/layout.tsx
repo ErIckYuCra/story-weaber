@@ -30,6 +30,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
+      spellCheck
       className={`${geistSans.variable} ${geistMono.variable} ${lora.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>

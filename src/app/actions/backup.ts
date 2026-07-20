@@ -26,11 +26,21 @@ export async function exportStoryData(storyId: string) {
     scenes,
     sceneCharacters,
     themes,
+    themeAphorisms,
+    themeRelationships,
     sceneThemes,
     characterThemes,
     notes,
     noteThemes,
+    noteCharacters,
+    notePlotThreads,
+    noteActs,
+    noteEvents,
+    noteEras,
+    noteWorldEntries,
     worldEntries,
+    worldEntryScenes,
+    worldEntryCharacters,
     plotThreads,
     scenePlotThreads,
     plotThreadCharacters,
@@ -47,12 +57,22 @@ export async function exportStoryData(storyId: string) {
     prisma.act.findMany({ where: { storyId, ...notDeleted } }),
     prisma.scene.findMany({ where: { storyId, ...notDeleted } }),
     prisma.sceneCharacter.findMany({ where: { scene: { storyId } } }),
-    prisma.theme.findMany({ where: { storyId } }),
+    prisma.theme.findMany({ where: { storyId, ...notDeleted } }),
+    prisma.themeAphorism.findMany({ where: { theme: { storyId } } }),
+    prisma.themeRelationship.findMany({ where: { storyId } }),
     prisma.sceneTheme.findMany({ where: { scene: { storyId } } }),
     prisma.characterTheme.findMany({ where: { character: { storyId } } }),
     prisma.note.findMany({ where: { storyId, ...notDeleted } }),
     prisma.noteTheme.findMany({ where: { note: { storyId } } }),
+    prisma.noteCharacter.findMany({ where: { note: { storyId } } }),
+    prisma.notePlotThread.findMany({ where: { note: { storyId } } }),
+    prisma.noteAct.findMany({ where: { note: { storyId } } }),
+    prisma.noteEvent.findMany({ where: { note: { storyId } } }),
+    prisma.noteEra.findMany({ where: { note: { storyId } } }),
+    prisma.noteWorldEntry.findMany({ where: { note: { storyId } } }),
     prisma.worldEntry.findMany({ where: { storyId, ...notDeleted } }),
+    prisma.worldEntryScene.findMany({ where: { worldEntry: { storyId } } }),
+    prisma.worldEntryCharacter.findMany({ where: { worldEntry: { storyId } } }),
     prisma.plotThread.findMany({ where: { storyId, ...notDeleted } }),
     prisma.scenePlotThread.findMany({ where: { scene: { storyId } } }),
     prisma.plotThreadCharacter.findMany({ where: { plotThread: { storyId } } }),
@@ -75,11 +95,21 @@ export async function exportStoryData(storyId: string) {
     scenes,
     sceneCharacters,
     themes,
+    themeAphorisms,
+    themeRelationships,
     sceneThemes,
     characterThemes,
     notes,
     noteThemes,
+    noteCharacters,
+    notePlotThreads,
+    noteActs,
+    noteEvents,
+    noteEras,
+    noteWorldEntries,
     worldEntries,
+    worldEntryScenes,
+    worldEntryCharacters,
     plotThreads,
     scenePlotThreads,
     plotThreadCharacters,
@@ -112,6 +142,21 @@ export async function importStoryData(data: any): Promise<{ ok: true; storyId: s
     const historyEventMap = new Map<string, string>();
     const chapterMap = new Map<string, string>();
 
+    function remapConvertedId(type: unknown, id: unknown): string | null {
+      if (typeof type !== "string" || typeof id !== "string") return null;
+      const maps: Record<string, Map<string, string>> = {
+        character: characterMap,
+        scene: sceneMap,
+        act: actMap,
+        era: eraMap,
+        theme: themeMap,
+        thread: plotThreadMap,
+        world: worldEntryMap,
+        event: historyEventMap,
+      };
+      return maps[type]?.get(id) ?? null;
+    }
+
     for (const c of data.characters ?? []) characterMap.set(c.id, randomUUID());
     for (const a of data.acts ?? []) actMap.set(a.id, randomUUID());
     for (const s of data.scenes ?? []) sceneMap.set(s.id, randomUUID());
@@ -142,9 +187,13 @@ export async function importStoryData(data: any): Promise<{ ok: true; storyId: s
             name: c.name as string,
             description: c.description as string,
             want: (c.want as string | null) ?? null,
+            secretDesire: (c.secretDesire as string | null) ?? null,
             need: (c.need as string | null) ?? null,
             wound: (c.wound as string | null) ?? null,
             arcChange: (c.arcChange as string | null) ?? null,
+            boardX: (c.boardX as number | undefined) ?? 0,
+            boardY: (c.boardY as number | undefined) ?? 0,
+            boardZ: (c.boardZ as number | undefined) ?? 0,
           },
         }),
       ),
@@ -180,6 +229,11 @@ export async function importStoryData(data: any): Promise<{ ok: true; storyId: s
             storyId: newStoryId,
             name: t.name as string,
             color: t.color as string,
+            description: (t.description as string | null) ?? null,
+            resolution: (t.resolution as string | null) ?? null,
+            boardX: (t.boardX as number | undefined) ?? 0,
+            boardY: (t.boardY as number | undefined) ?? 0,
+            boardZ: (t.boardZ as number | undefined) ?? 0,
           },
         }),
       ),
@@ -190,6 +244,19 @@ export async function importStoryData(data: any): Promise<{ ok: true; storyId: s
             storyId: newStoryId,
             sceneId: n.sceneId ? sceneMap.get(n.sceneId as string) ?? null : null,
             content: n.content as string,
+            category: (n.category as string | undefined) ?? "idea",
+            resolved: (n.resolved as boolean | undefined) ?? false,
+            flaggedNew: (n.flaggedNew as boolean | undefined) ?? false,
+            boardX: (n.boardX as number | undefined) ?? 0,
+            boardY: (n.boardY as number | undefined) ?? 0,
+            boardZ: (n.boardZ as number | undefined) ?? 0,
+            ...(() => {
+              const remapped = remapConvertedId(n.convertedToType, n.convertedToId);
+              return {
+                convertedToType: remapped ? (n.convertedToType as string) : null,
+                convertedToId: remapped,
+              };
+            })(),
           },
         }),
       ),
@@ -367,6 +434,114 @@ export async function importStoryData(data: any): Promise<{ ok: true; storyId: s
               characterAId: characterMap.get(r.characterAId as string)!,
               characterBId: characterMap.get(r.characterBId as string)!,
               label: r.label as string,
+              mutual: (r.mutual as boolean | undefined) ?? false,
+            },
+          }),
+        ),
+      ...(data.themeAphorisms ?? [])
+        .filter((a: Record<string, unknown>) => themeMap.has(a.themeId as string))
+        .map((a: Record<string, unknown>) =>
+          prisma.themeAphorism.create({
+            data: {
+              themeId: themeMap.get(a.themeId as string)!,
+              content: a.content as string,
+            },
+          }),
+        ),
+      ...(data.themeRelationships ?? [])
+        .filter(
+          (r: Record<string, unknown>) =>
+            themeMap.has(r.themeAId as string) && themeMap.has(r.themeBId as string),
+        )
+        .map((r: Record<string, unknown>) =>
+          prisma.themeRelationship.create({
+            data: {
+              storyId: newStoryId,
+              themeAId: themeMap.get(r.themeAId as string)!,
+              themeBId: themeMap.get(r.themeBId as string)!,
+              label: r.label as string,
+              note: (r.note as string | null) ?? null,
+            },
+          }),
+        ),
+      ...(data.noteCharacters ?? [])
+        .filter((nc: Record<string, unknown>) => noteMap.has(nc.noteId as string) && characterMap.has(nc.characterId as string))
+        .map((nc: Record<string, unknown>) =>
+          prisma.noteCharacter.create({
+            data: {
+              noteId: noteMap.get(nc.noteId as string)!,
+              characterId: characterMap.get(nc.characterId as string)!,
+            },
+          }),
+        ),
+      ...(data.notePlotThreads ?? [])
+        .filter((np: Record<string, unknown>) => noteMap.has(np.noteId as string) && plotThreadMap.has(np.plotThreadId as string))
+        .map((np: Record<string, unknown>) =>
+          prisma.notePlotThread.create({
+            data: {
+              noteId: noteMap.get(np.noteId as string)!,
+              plotThreadId: plotThreadMap.get(np.plotThreadId as string)!,
+            },
+          }),
+        ),
+      ...(data.noteActs ?? [])
+        .filter((na: Record<string, unknown>) => noteMap.has(na.noteId as string) && actMap.has(na.actId as string))
+        .map((na: Record<string, unknown>) =>
+          prisma.noteAct.create({
+            data: {
+              noteId: noteMap.get(na.noteId as string)!,
+              actId: actMap.get(na.actId as string)!,
+            },
+          }),
+        ),
+      ...(data.noteEvents ?? [])
+        .filter((ne: Record<string, unknown>) => noteMap.has(ne.noteId as string) && historyEventMap.has(ne.eventId as string))
+        .map((ne: Record<string, unknown>) =>
+          prisma.noteEvent.create({
+            data: {
+              noteId: noteMap.get(ne.noteId as string)!,
+              eventId: historyEventMap.get(ne.eventId as string)!,
+            },
+          }),
+        ),
+      ...(data.noteEras ?? [])
+        .filter((ne: Record<string, unknown>) => noteMap.has(ne.noteId as string) && eraMap.has(ne.eraId as string))
+        .map((ne: Record<string, unknown>) =>
+          prisma.noteEra.create({
+            data: {
+              noteId: noteMap.get(ne.noteId as string)!,
+              eraId: eraMap.get(ne.eraId as string)!,
+            },
+          }),
+        ),
+      ...(data.noteWorldEntries ?? [])
+        .filter((nw: Record<string, unknown>) => noteMap.has(nw.noteId as string) && worldEntryMap.has(nw.worldEntryId as string))
+        .map((nw: Record<string, unknown>) =>
+          prisma.noteWorldEntry.create({
+            data: {
+              noteId: noteMap.get(nw.noteId as string)!,
+              worldEntryId: worldEntryMap.get(nw.worldEntryId as string)!,
+            },
+          }),
+        ),
+      ...(data.worldEntryScenes ?? [])
+        .filter((ws: Record<string, unknown>) => worldEntryMap.has(ws.worldEntryId as string) && sceneMap.has(ws.sceneId as string))
+        .map((ws: Record<string, unknown>) =>
+          prisma.worldEntryScene.create({
+            data: {
+              worldEntryId: worldEntryMap.get(ws.worldEntryId as string)!,
+              sceneId: sceneMap.get(ws.sceneId as string)!,
+              note: (ws.note as string | null) ?? null,
+            },
+          }),
+        ),
+      ...(data.worldEntryCharacters ?? [])
+        .filter((wc: Record<string, unknown>) => worldEntryMap.has(wc.worldEntryId as string) && characterMap.has(wc.characterId as string))
+        .map((wc: Record<string, unknown>) =>
+          prisma.worldEntryCharacter.create({
+            data: {
+              worldEntryId: worldEntryMap.get(wc.worldEntryId as string)!,
+              characterId: characterMap.get(wc.characterId as string)!,
             },
           }),
         ),

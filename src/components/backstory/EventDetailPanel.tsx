@@ -10,6 +10,9 @@ import {
 import { Select } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { UnlinkedMentionsWarning } from "@/components/characters/UnlinkedMentionsWarning";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import type { EventItem } from "./BackstoryZone";
 
 export function EventDetailPanel({
@@ -18,12 +21,14 @@ export function EventDetailPanel({
   scenes,
   allCharacters,
   allThreads,
+  onSelectNote,
 }: {
   storyId: string;
   event: EventItem;
   scenes: { id: string; title: string }[];
   allCharacters: { id: string; name: string }[];
   allThreads: { id: string; title: string }[];
+  onSelectNote: (id: string) => void;
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
@@ -59,7 +64,7 @@ export function EventDetailPanel({
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Descripción
           </label>
-          <textarea
+          <LinkableTextarea
             name="description"
             defaultValue={event.description ?? ""}
             rows={6}
@@ -91,6 +96,16 @@ export function EventDetailPanel({
         <h3 className="text-sm font-semibold uppercase tracking-wide text-stone-500 mb-2">
           Personajes que involucra
         </h3>
+        <div className="mb-2">
+          <UnlinkedMentionsWarning
+            content={event.description ?? ""}
+            allCharacters={allCharacters}
+            linkedIds={linkedCharacterIds}
+            onLink={(characterId) =>
+              startTransition(() => toggleEventCharacter(storyId, event.id, characterId, true))
+            }
+          />
+        </div>
         {allCharacters.length === 0 ? (
           <p className="text-sm text-stone-400">Aún no has creado personajes.</p>
         ) : (
@@ -136,6 +151,8 @@ export function EventDetailPanel({
           </div>
         )}
       </div>
+
+      <LinkedNotesSection notes={event.noteLinks.map((n) => n.note)} onSelectNote={onSelectNote} />
 
       <button
         onClick={() => setIsDeleteOpen(true)}

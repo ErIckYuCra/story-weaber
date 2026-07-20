@@ -48,16 +48,33 @@ export default async function StoryPage({
         name: true,
         description: true,
         want: true,
+        secretDesire: true,
         need: true,
         wound: true,
         arcChange: true,
-        themes: { select: { themeId: true } },
+        boardX: true,
+        boardY: true,
+        boardZ: true,
+        themes: { where: { theme: { deletedAt: null } }, select: { themeId: true } },
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
       },
     }),
     prisma.act.findMany({
       where: { storyId, ...notDeleted },
       orderBy: { position: "asc" },
-      select: { id: true, title: true, description: true, position: true },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        position: true,
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
+      },
     }),
     prisma.scene.findMany({
       where: { storyId, ...notDeleted },
@@ -79,6 +96,7 @@ export default async function StoryPage({
           },
         },
         themes: {
+          where: { theme: { deletedAt: null } },
           select: {
             themeId: true,
             theme: { select: { id: true, name: true, color: true } },
@@ -88,6 +106,7 @@ export default async function StoryPage({
           where: { plotThread: { deletedAt: null } },
           select: {
             plotThreadId: true,
+            progressNote: true,
             plotThread: { select: { id: true, title: true, status: true } },
           },
         },
@@ -96,9 +115,31 @@ export default async function StoryPage({
       },
     }),
     prisma.theme.findMany({
-      where: { storyId },
+      where: { storyId, ...notDeleted },
       orderBy: { name: "asc" },
-      select: { id: true, name: true, color: true },
+      select: {
+        id: true,
+        name: true,
+        color: true,
+        description: true,
+        resolution: true,
+        boardX: true,
+        boardY: true,
+        boardZ: true,
+        aphorisms: { orderBy: { createdAt: "asc" }, select: { id: true, content: true } },
+        relationshipsA: {
+          where: { themeB: { deletedAt: null } },
+          select: { id: true, label: true, themeB: { select: { id: true, name: true } } },
+        },
+        relationshipsB: {
+          where: { themeA: { deletedAt: null } },
+          select: { id: true, label: true, themeA: { select: { id: true, name: true } } },
+        },
+        notes: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
+      },
     }),
     prisma.note.findMany({
       where: { storyId, ...notDeleted },
@@ -107,13 +148,62 @@ export default async function StoryPage({
         id: true,
         content: true,
         sceneId: true,
-        themes: { select: { themeId: true } },
+        category: true,
+        resolved: true,
+        flaggedNew: true,
+        convertedToType: true,
+        convertedToId: true,
+        boardX: true,
+        boardY: true,
+        boardZ: true,
+        themes: { where: { theme: { deletedAt: null } }, select: { themeId: true } },
+        characters: {
+          where: { character: { deletedAt: null } },
+          select: { characterId: true, character: { select: { id: true, name: true } } },
+        },
+        plotThreads: {
+          where: { plotThread: { deletedAt: null } },
+          select: { plotThreadId: true, plotThread: { select: { id: true, title: true } } },
+        },
+        acts: {
+          where: { act: { deletedAt: null } },
+          select: { actId: true, act: { select: { id: true, title: true } } },
+        },
+        eras: {
+          where: { era: { deletedAt: null } },
+          select: { eraId: true, era: { select: { id: true, title: true } } },
+        },
+        worldEntries: {
+          where: { worldEntry: { deletedAt: null } },
+          select: { worldEntryId: true, worldEntry: { select: { id: true, title: true } } },
+        },
+        historyEvents: {
+          where: { event: { deletedAt: null } },
+          select: { eventId: true, event: { select: { id: true, title: true } } },
+        },
       },
     }),
     prisma.worldEntry.findMany({
       where: { storyId, ...notDeleted },
       orderBy: { createdAt: "desc" },
-      select: { id: true, title: true, category: true, description: true },
+      select: {
+        id: true,
+        title: true,
+        category: true,
+        description: true,
+        scenes: {
+          where: { scene: { deletedAt: null } },
+          select: { sceneId: true, note: true, scene: { select: { id: true, title: true } } },
+        },
+        characters: {
+          where: { character: { deletedAt: null } },
+          select: { characterId: true, character: { select: { id: true, name: true } } },
+        },
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
+      },
     }),
     prisma.characterRelationship.findMany({
       where: { storyId, characterA: { deletedAt: null }, characterB: { deletedAt: null } },
@@ -121,6 +211,7 @@ export default async function StoryPage({
       select: {
         id: true,
         label: true,
+        mutual: true,
         characterAId: true,
         characterA: { select: { id: true, name: true } },
         characterBId: true,
@@ -140,16 +231,29 @@ export default async function StoryPage({
           select: {
             sceneId: true,
             progressNote: true,
-            scene: { select: { id: true, title: true, position: true } },
+            scene: { select: { id: true, title: true, position: true, content: true } },
           },
         },
         characters: { where: { character: { deletedAt: null } }, select: { characterId: true } },
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
       },
     }),
     prisma.era.findMany({
       where: { storyId, ...notDeleted },
       orderBy: { position: "asc" },
-      select: { id: true, title: true, description: true, position: true },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        position: true,
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
+        },
+      },
     }),
     prisma.historyEvent.findMany({
       where: { storyId, ...notDeleted },
@@ -177,6 +281,10 @@ export default async function StoryPage({
             note: true,
             plotThread: { select: { id: true, title: true } },
           },
+        },
+        noteLinks: {
+          where: { note: { deletedAt: null } },
+          select: { note: { select: { id: true, content: true } } },
         },
       },
     }),

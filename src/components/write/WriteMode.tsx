@@ -1,10 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChapterList, type ChapterItem } from "./ChapterList";
 import { ChapterEditor } from "./ChapterEditor";
 import { ActTimeline, type ActItem, type SceneItem } from "@/components/acts-scenes/ActTimeline";
 import type { EraItem, EventItem } from "@/components/backstory/BackstoryZone";
+
+const DEFAULT_TIMELINE_HEIGHT = 420;
+const MIN_TIMELINE_HEIGHT = 180;
+const MAX_TIMELINE_HEIGHT = 720;
+
+function clampHeight(value: number): number {
+  return Math.min(MAX_TIMELINE_HEIGHT, Math.max(MIN_TIMELINE_HEIGHT, value));
+}
 
 export function WriteMode({
   storyId,
@@ -14,6 +22,7 @@ export function WriteMode({
   scenes,
   eras,
   historyEvents,
+  externalSelectId,
   onSelectScene,
   onSelectAct,
   onSelectEvent,
@@ -26,6 +35,7 @@ export function WriteMode({
   scenes: SceneItem[];
   eras: EraItem[];
   historyEvents: EventItem[];
+  externalSelectId?: string | null;
   onSelectScene: (id: string) => void;
   onSelectAct: (id: string) => void;
   onSelectEvent: (id: string) => void;
@@ -34,21 +44,67 @@ export function WriteMode({
   const [selectedId, setSelectedId] = useState<string | null>(chapters[0]?.id ?? null);
   const [isFilterCleared, setIsFilterCleared] = useState(false);
   const [prevSelectedId, setPrevSelectedId] = useState(selectedId);
+  const [timelineHeight, setTimelineHeight] = useState(DEFAULT_TIMELINE_HEIGHT);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const isResizingRef = useRef(false);
+  const [prevExternalSelectId, setPrevExternalSelectId] = useState(externalSelectId);
+
+  if (externalSelectId && externalSelectId !== prevExternalSelectId) {
+    setPrevExternalSelectId(externalSelectId);
+    setSelectedId(externalSelectId);
+  }
 
   if (selectedId !== prevSelectedId) {
     setPrevSelectedId(selectedId);
     setIsFilterCleared(false);
   }
 
+  useEffect(() => {
+    function handleMouseMove(e: MouseEvent) {
+      if (!isResizingRef.current || !containerRef.current) return;
+      const rect = containerRef.current.getBoundingClientRect();
+      setTimelineHeight(clampHeight(rect.bottom - e.clientY));
+    }
+    function handleMouseUp() {
+      if (!isResizingRef.current) return;
+      isResizingRef.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+    }
+    document.addEventListener("mousemove", handleMouseMove);
+    document.addEventListener("mouseup", handleMouseUp);
+    return () => {
+      document.removeEventListener("mousemove", handleMouseMove);
+      document.removeEventListener("mouseup", handleMouseUp);
+    };
+  }, []);
+
+  function handleResizeStart() {
+    isResizingRef.current = true;
+    document.body.style.cursor = "row-resize";
+    document.body.style.userSelect = "none";
+  }
+
   const selectedChapter = chapters.find((c) => c.id === selectedId) ?? null;
+
+  const chapterSceneIds = selectedChapter
+    ? [
+        ...new Set([
+          ...(selectedChapter.actId
+            ? scenes.filter((s) => s.actId === selectedChapter.actId).map((s) => s.id)
+            : []),
+          ...selectedChapter.scenes.map((s) => s.sceneId),
+        ]),
+      ]
+    : [];
 
   const forcedSceneFilter =
     selectedChapter && !isFilterCleared
-      ? { actId: selectedChapter.actId, sceneIds: selectedChapter.scenes.map((s) => s.sceneId) }
+      ? { sceneIds: chapterSceneIds, eventIds: [] }
       : null;
 
   return (
-    <div className="flex h-full flex-col">
+    <div ref={containerRef} className="flex h-full flex-col">
       <div className="flex min-h-0 flex-1">
         <ChapterList
           storyId={storyId}
@@ -75,7 +131,15 @@ export function WriteMode({
         </div>
       </div>
 
-      <div className="h-72 shrink-0 border-t-2 border-stone-300 dark:border-stone-700">
+      <div
+        onMouseDown={handleResizeStart}
+        className="group flex h-2.5 shrink-0 cursor-row-resize items-center justify-center"
+        title="Arrastra para cambiar el tamaño de la línea de tiempo"
+      >
+        <div className="h-1 w-full bg-stone-300 dark:bg-stone-700 transition-colors group-hover:bg-orange-500" />
+      </div>
+
+      <div className="shrink-0 overflow-hidden" style={{ height: timelineHeight }}>
         <ActTimeline
           storyId={storyId}
           acts={acts}
@@ -88,6 +152,9 @@ export function WriteMode({
           onSelectEra={onSelectEra}
           forcedSceneFilter={forcedSceneFilter}
           onClearForcedFilter={() => setIsFilterCleared(true)}
+          onReapplyForcedFilter={
+            selectedChapter && isFilterCleared ? () => setIsFilterCleared(false) : undefined
+          }
         />
       </div>
     </div>

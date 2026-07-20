@@ -1,6 +1,7 @@
 "use client";
 
 import { createCharacter } from "@/app/actions/characters";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
 
 export function CharacterForm({
   storyId,
@@ -31,8 +32,9 @@ export function CharacterForm({
         <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
           Descripción
         </label>
-        <textarea
+        <LinkableTextarea
           name="description"
+          defaultValue=""
           rows={5}
           className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
         />

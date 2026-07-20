@@ -22,6 +22,7 @@ import { reorderScene } from "@/app/actions/scenes";
 import { reorderAct } from "@/app/actions/acts";
 import { getLaneColor } from "@/lib/palette";
 import { BackstoryZone, type EraItem, type EventItem } from "@/components/backstory/BackstoryZone";
+import { IconBell, IconX } from "@/components/ui/icons";
 
 export type SceneCharacterLink = {
   characterId: string;
@@ -41,6 +42,7 @@ export type SceneItem = {
   themes: { themeId: string; theme: { id: string; name: string; color: string } }[];
   plotThreads: {
     plotThreadId: string;
+    progressNote: string | null;
     plotThread: { id: string; title: string; status: string };
   }[];
   notes: { id: string; content: string }[];
@@ -52,6 +54,7 @@ export type ActItem = {
   title: string;
   description: string | null;
   position: number;
+  noteLinks: { note: { id: string; content: string } }[];
 };
 
 const UNASSIGNED = "__unassigned__";
@@ -71,7 +74,7 @@ function groupScenesByAct(scenes: SceneItem[], acts: ActItem[]) {
   return map;
 }
 
-export type ForcedSceneFilter = { actId: string | null; sceneIds: string[] };
+export type ForcedSceneFilter = { sceneIds: string[]; eventIds?: string[] };
 
 export function ActTimeline({
   storyId,
@@ -85,6 +88,9 @@ export function ActTimeline({
   onSelectEra,
   forcedSceneFilter,
   onClearForcedFilter,
+  onReapplyForcedFilter,
+  focusCharacterId,
+  focusThreadId,
 }: {
   storyId: string;
   acts: ActItem[];
@@ -97,11 +103,40 @@ export function ActTimeline({
   onSelectEra: (id: string) => void;
   forcedSceneFilter?: ForcedSceneFilter | null;
   onClearForcedFilter?: () => void;
+  onReapplyForcedFilter?: () => void;
+  focusCharacterId?: string | null;
+  focusThreadId?: string | null;
 }) {
   const [sceneMap, setSceneMap] = useState(() => groupScenesByAct(scenes, acts));
   const [activeScene, setActiveScene] = useState<SceneItem | null>(null);
   const [isNewActOpen, setIsNewActOpen] = useState(false);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    function handleWheel(e: WheelEvent) {
+      if (e.deltaY === 0) return;
+      el!.scrollLeft += e.deltaY;
+      e.preventDefault();
+    }
+    el.addEventListener("wheel", handleWheel, { passive: false });
+    return () => el.removeEventListener("wheel", handleWheel);
+  }, []);
   const isDraggingRef = useRef(false);
+  const dragStartSnapshotRef = useRef<{ containerId: string; orderedIds: string[] } | null>(null);
+  const [changeNotification, setChangeNotification] = useState<{
+    title: string;
+    characters: string[];
+    threads: string[];
+  } | null>(null);
+  const notificationTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (notificationTimeoutRef.current) clearTimeout(notificationTimeoutRef.current);
+    };
+  }, []);
 
   const availableThreads = useMemo(() => {
     const map = new Map<string, string>();
@@ -174,15 +209,36 @@ export function ActTimeline({
     return true;
   }
 
-  function isSceneDimmed(scene: SceneItem): boolean {
-    if (forcedSceneFilter) return !forcedSceneFilter.sceneIds.includes(scene.id);
-    return hasActiveFilter && !sceneMatchesFilter(scene);
+  const filterActive = !!forcedSceneFilter || hasActiveFilter;
+
+  function isSceneVisible(scene: SceneItem): boolean {
+    if (forcedSceneFilter) return forcedSceneFilter.sceneIds.includes(scene.id);
+    if (!hasActiveFilter) return true;
+    return sceneMatchesFilter(scene);
   }
 
-  const hasAnyActFilter = !!forcedSceneFilter || !!filterActId;
-  const effectiveActFilterId = forcedSceneFilter
-    ? forcedSceneFilter.actId ?? UNASSIGNED
-    : filterActId;
+  function visibleScenesFor(containerId: string): SceneItem[] {
+    const all = sceneMap[containerId] ?? [];
+    return filterActive ? all.filter(isSceneVisible) : all;
+  }
+
+  function eventMatchesFilter(event: EventItem): boolean {
+    if (filterCharacterId && !event.characters.some((c) => c.characterId === filterCharacterId)) {
+      return false;
+    }
+    if (filterThreadId && !event.threads.some((t) => t.plotThreadId === filterThreadId)) {
+      return false;
+    }
+    return true;
+  }
+
+  function isEventVisible(event: EventItem): boolean {
+    if (forcedSceneFilter) return (forcedSceneFilter.eventIds ?? []).includes(event.id);
+    if (!(filterCharacterId || filterThreadId)) return true;
+    return eventMatchesFilter(event);
+  }
+
+  const visibleHistoryEvents = filterActive ? historyEvents.filter(isEventVisible) : historyEvents;
 
   useEffect(() => {
     if (!isDraggingRef.current) {
@@ -203,6 +259,19 @@ export function ActTimeline({
     isDraggingRef.current = true;
     const scene = scenes.find((s) => s.id === event.active.id);
     setActiveScene(scene ?? null);
+    const containerId = findContainer(String(event.active.id));
+    dragStartSnapshotRef.current = containerId
+      ? { containerId, orderedIds: sceneMap[containerId].map((s) => s.id) }
+      : null;
+  }
+
+  function notifySceneChanged(scene: SceneItem) {
+    const characters = scene.characters.map((c) => c.character.name);
+    const threads = scene.plotThreads.map((p) => p.plotThread.title);
+    if (characters.length === 0 && threads.length === 0) return;
+    setChangeNotification({ title: scene.title, characters, threads });
+    if (notificationTimeoutRef.current) clearTimeout(notificationTimeoutRef.current);
+    notificationTimeoutRef.current = setTimeout(() => setChangeNotification(null), 6000);
   }
 
   function handleDragOver(event: DragOverEvent) {
@@ -259,15 +328,62 @@ export function ActTimeline({
     const nextScene = reordered[finalIndex + 1] ?? null;
     const actId = container === UNASSIGNED ? null : container;
 
+    const snapshot = dragStartSnapshotRef.current;
+    dragStartSnapshotRef.current = null;
+    const didMove =
+      !snapshot ||
+      snapshot.containerId !== container ||
+      snapshot.orderedIds.join(",") !== reordered.map((s) => s.id).join(",");
+    if (didMove) {
+      const movedScene = scenes.find((s) => s.id === active.id);
+      if (movedScene) notifySceneChanged(movedScene);
+    }
+
     reorderScene(storyId, String(active.id), actId, prevScene?.id ?? null, nextScene?.id ?? null);
   }
 
-  const containerOrder = [...acts.map((a) => a.id), UNASSIGNED];
+  const containerOrder = [
+    ...acts.map((a) => a.id),
+    ...((sceneMap[UNASSIGNED]?.length ?? 0) > 0 ? [UNASSIGNED] : []),
+  ].filter((id) => !filterActive || visibleScenesFor(id).length > 0);
 
   const hasLaneOptions = availableThreads.length > 0 || availableCharacters.length > 0;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="relative flex h-full flex-col">
+      {changeNotification && (
+        <div className="animate-fade-in-up pointer-events-none absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-amber-300 dark:border-amber-800 bg-white dark:bg-stone-900 px-4 py-2 shadow-lg">
+            <IconBell className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span className="text-xs text-stone-600 dark:text-stone-300">
+              <b className="font-medium text-stone-900 dark:text-stone-50">
+                {changeNotification.title}
+              </b>{" "}
+              se movió
+              {changeNotification.characters.length > 0 && (
+                <>
+                  {" "}
+                  — arco de <b>{changeNotification.characters.join(", ")}</b>
+                </>
+              )}
+              {changeNotification.threads.length > 0 && (
+                <>
+                  {changeNotification.characters.length > 0 ? " y" : " —"} hilo{" "}
+                  <b>{changeNotification.threads.join(", ")}</b>
+                </>
+              )}
+            </span>
+            <button
+              onClick={() => setChangeNotification(null)}
+              className="shrink-0 text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
+              aria-label="Cerrar aviso"
+            >
+              <IconX className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
       {forcedSceneFilter && (
         <div className="flex items-center gap-2 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-2">
           <span className="text-xs text-amber-800 dark:text-amber-300">
@@ -281,6 +397,18 @@ export function ActTimeline({
               Quitar filtro
             </button>
           )}
+        </div>
+      )}
+
+      {!forcedSceneFilter && onReapplyForcedFilter && (
+        <div className="flex items-center gap-2 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900/40 px-4 py-2">
+          <span className="text-xs text-stone-500">Mostrando toda la historia</span>
+          <button
+            onClick={onReapplyForcedFilter}
+            className="text-xs font-medium text-orange-700 dark:text-orange-500 hover:underline"
+          >
+            Mostrar solo este capítulo
+          </button>
         </div>
       )}
 
@@ -382,19 +510,26 @@ export function ActTimeline({
         </div>
       )}
 
-      <div className="flex h-full min-h-0 items-stretch gap-0 overflow-x-auto px-4 py-4">
+      <div
+        ref={scrollContainerRef}
+        className="no-scrollbar flex h-full min-h-0 items-stretch gap-0 overflow-x-auto px-4 py-4"
+      >
         <BackstoryZone
           storyId={storyId}
           eras={eras}
-          events={historyEvents}
+          events={visibleHistoryEvents}
           scenes={scenes.map((s) => ({ id: s.id, title: s.title }))}
           onSelectEvent={onSelectEvent}
           onSelectEra={onSelectEra}
+          filterActive={filterActive}
+          focusCharacterId={focusCharacterId}
+          focusThreadId={focusThreadId}
         />
 
         <div className="mx-4 w-px shrink-0 self-stretch bg-stone-400 dark:bg-stone-600" />
 
         <DndContext
+          id="acts-scenes-dnd"
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
@@ -421,15 +556,15 @@ export function ActTimeline({
             };
 
             return (
-              <div key={containerId} className="flex h-full items-stretch">
-                {index > 0 && (
-                  <div className="mx-4 w-px shrink-0 self-stretch bg-stone-200 dark:bg-stone-800" />
-                )}
+              <div
+                key={containerId}
+                className={`flex h-full items-stretch ${index > 0 ? "ml-10" : ""}`}
+              >
                 <ActGroup
                   containerId={containerId}
                   act={act}
                   storyId={storyId}
-                  scenes={sceneMap[containerId] ?? []}
+                  scenes={visibleScenesFor(containerId)}
                   onSelectScene={onSelectScene}
                   onSelectAct={onSelectAct}
                   canMoveLeft={canMoveLeft}
@@ -438,18 +573,16 @@ export function ActTimeline({
                   onMoveRight={handleMoveRight}
                   threadLanes={threadLanes}
                   characterLanes={characterLanes}
-                  isSceneDimmed={isSceneDimmed}
-                  isActDimmed={hasAnyActFilter && containerId !== effectiveActFilterId}
+                  focusCharacterId={focusCharacterId}
+                  focusThreadId={focusThreadId}
                 />
               </div>
             );
           })}
 
-          <div className="mx-4 w-px shrink-0 self-stretch bg-stone-200 dark:bg-stone-800" />
-
           <button
             onClick={() => setIsNewActOpen(true)}
-            className="flex h-28 w-44 shrink-0 items-center justify-center self-center rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-700 text-sm font-medium text-stone-400 hover:border-orange-500 hover:text-orange-700 dark:hover:border-orange-600 dark:hover:text-orange-500 focus-visible:ring-2 focus-visible:ring-orange-600 transition-colors"
+            className="ml-10 flex h-28 w-44 shrink-0 items-center justify-center self-center rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-700 text-sm font-medium text-stone-400 hover:border-orange-500 hover:text-orange-700 dark:hover:border-orange-600 dark:hover:text-orange-500 focus-visible:ring-2 focus-visible:ring-orange-600 transition-colors"
           >
             + Nuevo acto
           </button>

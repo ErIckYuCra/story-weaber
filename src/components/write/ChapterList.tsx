@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { SidePanel } from "@/components/ui/SidePanel";
 import { createChapter, moveChapter } from "@/app/actions/chapters";
+import { IconDownload, IconChevronDown } from "@/components/ui/icons";
 
 export type ChapterItem = {
   id: string;
@@ -62,9 +63,9 @@ export function ChapterList({
       {chapters.length > 0 && (
         <button
           onClick={() => exportNovel(storyTitle, chapters)}
-          className="border-b border-stone-200 dark:border-stone-800 px-3 py-2 text-left text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
+          className="flex items-center gap-1.5 border-b border-stone-200 dark:border-stone-800 px-3 py-2 text-left text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
         >
-          ⬇ Exportar novela
+          <IconDownload className="h-3.5 w-3.5" /> Exportar novela
         </button>
       )}
 
@@ -92,26 +93,26 @@ export function ChapterList({
                   <button
                     onClick={() => moveChapter(storyId, chapter.id, "up")}
                     disabled={index === 0}
-                    className={`px-0.5 text-xs disabled:opacity-25 ${
+                    className={`p-0.5 disabled:opacity-25 ${
                       selectedId === chapter.id
                         ? "text-white/80 hover:text-white"
                         : "text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
                     }`}
                     aria-label="Mover arriba"
                   >
-                    ↑
+                    <IconChevronDown className="h-4 w-4 rotate-180" />
                   </button>
                   <button
                     onClick={() => moveChapter(storyId, chapter.id, "down")}
                     disabled={index === sorted.length - 1}
-                    className={`px-0.5 text-xs disabled:opacity-25 ${
+                    className={`p-0.5 disabled:opacity-25 ${
                       selectedId === chapter.id
                         ? "text-white/80 hover:text-white"
                         : "text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
                     }`}
                     aria-label="Mover abajo"
                   >
-                    ↓
+                    <IconChevronDown className="h-4 w-4" />
                   </button>
                 </div>
               </div>

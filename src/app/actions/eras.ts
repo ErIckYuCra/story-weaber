@@ -38,6 +38,28 @@ export async function updateEra(formData: FormData) {
   revalidatePath(`/stories/${storyId}`);
 }
 
+export async function createEraFromUnassigned(storyId: string, title: string) {
+  const trimmed = title.trim();
+  if (!trimmed || !storyId) return;
+
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.era.findFirst({
+      where: { storyId },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    const era = await tx.era.create({
+      data: { storyId, title: trimmed, position: getPositionForNew(last?.position ?? null) },
+    });
+    await tx.historyEvent.updateMany({
+      where: { storyId, eraId: null, deletedAt: null },
+      data: { eraId: era.id },
+    });
+  });
+
+  revalidatePath(`/stories/${storyId}`);
+}
+
 export async function deleteEra(storyId: string, eraId: string) {
   await prisma.$transaction([
     prisma.historyEvent.updateMany({ where: { eraId }, data: { eraId: null } }),

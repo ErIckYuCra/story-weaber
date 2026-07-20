@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { exportStoryData } from "@/app/actions/backup";
+import { IconDownload } from "@/components/ui/icons";
 
 export function BackupExportButton({
   storyId,
@@ -34,10 +35,10 @@ export function BackupExportButton({
     <button
       onClick={handleExport}
       disabled={isExporting}
-      className="text-xs font-medium text-stone-500 hover:text-orange-700 dark:hover:text-orange-500 transition-colors disabled:opacity-50"
+      className="flex items-center gap-1.5 rounded-lg px-2 py-2 text-xs font-medium text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-orange-700 dark:hover:text-orange-500 transition-colors disabled:opacity-50"
       title="Descarga toda la historia como respaldo (.json)"
     >
-      {isExporting ? "Exportando…" : "💾 Copia de seguridad"}
+      <IconDownload className="h-4 w-4" /> {isExporting ? "Exportando…" : "Copia de seguridad"}
     </button>
   );
 }

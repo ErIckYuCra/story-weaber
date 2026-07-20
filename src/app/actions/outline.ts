@@ -1,8 +1,9 @@
 "use server";
 
 import { prisma } from "@/lib/prisma";
+import { noteCategoryLabel } from "@/lib/noteCategory";
 
-const CATEGORY_ORDER = ["Lugar", "Regla", "Historia", "Otro"] as const;
+const CATEGORY_ORDER = ["Lugar", "Facción", "Símbolo", "Regla", "Historia", "Otro"] as const;
 const SEP = "=".repeat(60);
 const SUBSEP = "-".repeat(60);
 
@@ -13,11 +14,41 @@ function section(title: string): string {
 export async function exportStoryOutline(storyId: string): Promise<string> {
   const notDeleted = { deletedAt: null } as const;
 
-  const [story, characters, relationships, worldEntries, eras, historyEvents, plotThreads, acts, scenes] =
-    await Promise.all([
+  const [
+    story,
+    themes,
+    characters,
+    relationships,
+    worldEntries,
+    notes,
+    eras,
+    historyEvents,
+    plotThreads,
+    acts,
+    scenes,
+  ] = await Promise.all([
       prisma.story.findUnique({
         where: { id: storyId },
         select: { title: true, description: true },
+      }),
+      prisma.theme.findMany({
+        where: { storyId, ...notDeleted },
+        orderBy: { name: "asc" },
+        select: {
+          id: true,
+          name: true,
+          description: true,
+          resolution: true,
+          aphorisms: { orderBy: { createdAt: "asc" }, select: { content: true } },
+          relationshipsA: {
+            where: { themeB: { deletedAt: null } },
+            select: { label: true, themeB: { select: { name: true } } },
+          },
+          relationshipsB: {
+            where: { themeA: { deletedAt: null } },
+            select: { label: true, themeA: { select: { name: true } } },
+          },
+        },
       }),
       prisma.character.findMany({
         where: { storyId, ...notDeleted },
@@ -27,6 +58,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
           name: true,
           description: true,
           want: true,
+          secretDesire: true,
           need: true,
           wound: true,
           arcChange: true,
@@ -43,7 +75,45 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
       prisma.worldEntry.findMany({
         where: { storyId, ...notDeleted },
         orderBy: { createdAt: "asc" },
-        select: { title: true, category: true, description: true },
+        select: {
+          title: true,
+          category: true,
+          description: true,
+          scenes: {
+            where: { scene: { deletedAt: null } },
+            select: { note: true, scene: { select: { title: true } } },
+          },
+          characters: {
+            where: { character: { deletedAt: null } },
+            select: { character: { select: { name: true } } },
+          },
+        },
+      }),
+      prisma.note.findMany({
+        where: { storyId, ...notDeleted },
+        orderBy: { createdAt: "asc" },
+        select: {
+          content: true,
+          category: true,
+          resolved: true,
+          scene: { select: { title: true } },
+          characters: {
+            where: { character: { deletedAt: null } },
+            select: { character: { select: { name: true } } },
+          },
+          plotThreads: {
+            where: { plotThread: { deletedAt: null } },
+            select: { plotThread: { select: { title: true } } },
+          },
+          acts: {
+            where: { act: { deletedAt: null } },
+            select: { act: { select: { title: true } } },
+          },
+          historyEvents: {
+            where: { event: { deletedAt: null } },
+            select: { event: { select: { title: true } } },
+          },
+        },
       }),
       prisma.era.findMany({
         where: { storyId, ...notDeleted },
@@ -85,7 +155,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
             where: { character: { deletedAt: null } },
             select: { arcNote: true, character: { select: { name: true } } },
           },
-          themes: { select: { theme: { select: { name: true } } } },
+          themes: { where: { theme: { deletedAt: null } }, select: { theme: { select: { name: true } } } },
           plotThreads: {
             where: { plotThread: { deletedAt: null } },
             select: { progressNote: true, plotThread: { select: { title: true } } },
@@ -102,6 +172,28 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
   if (story.description) lines.push(story.description);
   lines.push("");
 
+  // Temas
+  lines.push(section("Temas"));
+  if (themes.length === 0) {
+    lines.push("(sin temas)\n");
+  } else {
+    for (const t of themes) {
+      lines.push(t.name);
+      if (t.description) lines.push(`  Pregunta central: ${t.description}`);
+      if (t.resolution) lines.push(`  Resolución: ${t.resolution}`);
+      for (const a of t.aphorisms) {
+        lines.push(`  Aforismo: ${a.content}`);
+      }
+      for (const r of t.relationshipsA) {
+        lines.push(`  ${r.label} ${r.themeB.name}`);
+      }
+      for (const r of t.relationshipsB) {
+        lines.push(`  ${r.label} ${r.themeA.name}`);
+      }
+      lines.push("");
+    }
+  }
+
   // Personajes
   lines.push(section("Personajes"));
   if (characters.length === 0) {
@@ -110,6 +202,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
     for (const c of characters) {
       lines.push(c.name);
       if (c.want) lines.push(`  Quiere: ${c.want}`);
+      if (c.secretDesire) lines.push(`  Deseo secreto: ${c.secretDesire}`);
       if (c.need) lines.push(`  Necesita: ${c.need}`);
       if (c.wound) lines.push(`  Herida: ${c.wound}`);
       if (c.arcChange) lines.push(`  Cambio de arco: ${c.arcChange}`);
@@ -136,7 +229,42 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
       lines.push(`[${cat}]`);
       for (const w of entries) {
         lines.push(`  ${w.title}: ${w.description}`);
+        if (w.characters.length > 0) {
+          lines.push(`    Personajes: ${w.characters.map((c) => c.character.name).join(", ")}`);
+        }
+        if (w.scenes.length > 0) {
+          lines.push(
+            `    Escenas: ${w.scenes
+              .map((s) => (s.note ? `${s.scene.title} (${s.note})` : s.scene.title))
+              .join(", ")}`,
+          );
+        }
       }
+      lines.push("");
+    }
+  }
+
+  // Notas
+  lines.push(section("Notas"));
+  if (notes.length === 0) {
+    lines.push("(sin notas)\n");
+  } else {
+    for (const n of notes) {
+      const status = n.resolved ? " [resuelta]" : "";
+      lines.push(`[${noteCategoryLabel(n.category)}]${status} ${n.content}`);
+      const links: string[] = [];
+      if (n.scene) links.push(`Escena: ${n.scene.title}`);
+      if (n.acts.length > 0) links.push(`Acto: ${n.acts.map((a) => a.act.title).join(", ")}`);
+      if (n.characters.length > 0) {
+        links.push(`Personajes: ${n.characters.map((c) => c.character.name).join(", ")}`);
+      }
+      if (n.plotThreads.length > 0) {
+        links.push(`Hilos: ${n.plotThreads.map((p) => p.plotThread.title).join(", ")}`);
+      }
+      if (n.historyEvents.length > 0) {
+        links.push(`Eventos: ${n.historyEvents.map((e) => e.event.title).join(", ")}`);
+      }
+      if (links.length > 0) lines.push(`  ${links.join(" · ")}`);
       lines.push("");
     }
   }

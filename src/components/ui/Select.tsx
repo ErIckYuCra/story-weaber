@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { IconCheck } from "@/components/ui/icons";
 
 export function Select({
   name,
@@ -89,7 +90,7 @@ export function Select({
                 }`}
               >
                 <span className="truncate">{o.label}</span>
-                {isSelected && <span className="shrink-0 text-orange-700 dark:text-orange-500">✓</span>}
+                {isSelected && <IconCheck className="h-4 w-4 shrink-0 text-orange-700 dark:text-orange-500" />}
               </button>
             );
           })}

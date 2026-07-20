@@ -2,6 +2,7 @@
 
 import { createHistoryEvent } from "@/app/actions/history-events";
 import { Select } from "@/components/ui/Select";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
 
 export function EventForm({
   storyId,
@@ -46,8 +47,9 @@ export function EventForm({
         <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
           Descripción
         </label>
-        <textarea
+        <LinkableTextarea
           name="description"
+          defaultValue=""
           rows={5}
           className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-[15px] leading-relaxed font-serif focus:outline-none focus:ring-2 focus:ring-amber-500"
         />

@@ -3,14 +3,18 @@
 import { useState } from "react";
 import { updateAct, deleteAct } from "@/app/actions/acts";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import type { ActItem } from "./ActTimeline";
 
 export function ActDetailPanel({
   storyId,
   act,
+  onSelectNote,
 }: {
   storyId: string;
   act: ActItem;
+  onSelectNote: (id: string) => void;
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
 
@@ -34,7 +38,7 @@ export function ActDetailPanel({
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Notas de este acto
           </label>
-          <textarea
+          <LinkableTextarea
             name="description"
             defaultValue={act.description ?? ""}
             rows={10}
@@ -49,6 +53,8 @@ export function ActDetailPanel({
           Guardar cambios
         </button>
       </form>
+
+      <LinkedNotesSection notes={act.noteLinks.map((n) => n.note)} onSelectNote={onSelectNote} />
 
       <button
         onClick={() => setIsDeleteOpen(true)}

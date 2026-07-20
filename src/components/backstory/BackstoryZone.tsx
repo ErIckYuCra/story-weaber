@@ -38,6 +38,7 @@ export type EventItem = {
     note: string | null;
     plotThread: { id: string; title: string };
   }[];
+  noteLinks: { note: { id: string; content: string } }[];
 };
 
 export type EraItem = {
@@ -45,6 +46,7 @@ export type EraItem = {
   title: string;
   description: string | null;
   position: number;
+  noteLinks: { note: { id: string; content: string } }[];
 };
 
 const UNASSIGNED_ERA = "__unassigned_era__";
@@ -71,6 +73,9 @@ export function BackstoryZone({
   scenes,
   onSelectEvent,
   onSelectEra,
+  filterActive,
+  focusCharacterId,
+  focusThreadId,
 }: {
   storyId: string;
   eras: EraItem[];
@@ -78,6 +83,9 @@ export function BackstoryZone({
   scenes: { id: string; title: string }[];
   onSelectEvent: (id: string) => void;
   onSelectEra: (id: string) => void;
+  filterActive?: boolean;
+  focusCharacterId?: string | null;
+  focusThreadId?: string | null;
 }) {
   const [eventMap, setEventMap] = useState(() => groupEventsByEra(events, eras));
   const [activeEvent, setActiveEvent] = useState<EventItem | null>(null);
@@ -184,11 +192,15 @@ export function BackstoryZone({
     );
   }
 
-  const containerOrder = [...eras.map((e) => e.id), UNASSIGNED_ERA];
+  const containerOrder = [
+    ...eras.map((e) => e.id),
+    ...((eventMap[UNASSIGNED_ERA]?.length ?? 0) > 0 ? [UNASSIGNED_ERA] : []),
+  ].filter((id) => !filterActive || (eventMap[id]?.length ?? 0) > 0);
 
   return (
     <>
       <DndContext
+        id="backstory-dnd"
         sensors={sensors}
         collisionDetection={closestCenter}
         onDragStart={handleDragStart}
@@ -215,10 +227,10 @@ export function BackstoryZone({
           };
 
           return (
-            <div key={containerId} className="flex h-full items-stretch">
-              {index > 0 && (
-                <div className="mx-4 w-px shrink-0 self-stretch bg-amber-200 dark:bg-amber-900" />
-              )}
+            <div
+              key={containerId}
+              className={`flex h-full items-stretch ${index > 0 ? "ml-10" : ""}`}
+            >
               <EraGroup
                 containerId={containerId}
                 era={era}
@@ -231,16 +243,16 @@ export function BackstoryZone({
                 canMoveRight={canMoveRight}
                 onMoveLeft={handleMoveLeft}
                 onMoveRight={handleMoveRight}
+                focusCharacterId={focusCharacterId}
+                focusThreadId={focusThreadId}
               />
             </div>
           );
         })}
 
-        <div className="mx-4 w-px shrink-0 self-stretch bg-amber-200 dark:bg-amber-900" />
-
         <button
           onClick={() => setIsNewEraOpen(true)}
-          className="flex h-28 w-44 shrink-0 items-center justify-center self-center rounded-lg border-2 border-dashed border-amber-300 dark:border-amber-800 text-sm font-medium text-stone-400 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"
+          className="ml-10 flex h-28 w-44 shrink-0 items-center justify-center self-center rounded-lg border-2 border-dashed border-amber-300 dark:border-amber-800 text-sm font-medium text-stone-400 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"
         >
           + Era
         </button>

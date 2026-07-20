@@ -4,6 +4,7 @@ import { countWords } from "@/lib/wordcount";
 import type { SceneItem } from "@/components/acts-scenes/ActTimeline";
 import type { PlotThreadItem } from "@/components/threads/PlotThreadDetailPanel";
 import type { ChapterItem } from "@/components/write/ChapterList";
+import { IconTarget } from "@/components/ui/icons";
 
 export function StoryStats({
   scenes,
@@ -54,10 +55,10 @@ export function StoryStats({
         ))}
         <button
           onClick={onEditGoals}
-          className="rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-1 text-xs text-stone-500 dark:text-stone-400 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
+          className="flex items-center gap-1 rounded-full bg-stone-100 dark:bg-stone-800 px-2.5 py-1 text-xs text-stone-500 dark:text-stone-400 hover:text-orange-700 dark:hover:text-orange-500 transition-colors"
           title="Configurar metas de escritura"
         >
-          🎯 Metas
+          <IconTarget className="h-3.5 w-3.5" /> Metas
         </button>
       </div>
       {(totalPct !== null || dailyPct !== null) && (

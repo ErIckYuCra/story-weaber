@@ -38,6 +38,28 @@ export async function updateAct(formData: FormData) {
   revalidatePath(`/stories/${storyId}`);
 }
 
+export async function createActFromUnassigned(storyId: string, title: string) {
+  const trimmed = title.trim();
+  if (!trimmed || !storyId) return;
+
+  await prisma.$transaction(async (tx) => {
+    const last = await tx.act.findFirst({
+      where: { storyId },
+      orderBy: { position: "desc" },
+      select: { position: true },
+    });
+    const act = await tx.act.create({
+      data: { storyId, title: trimmed, position: getPositionForNew(last?.position ?? null) },
+    });
+    await tx.scene.updateMany({
+      where: { storyId, actId: null, deletedAt: null },
+      data: { actId: act.id },
+    });
+  });
+
+  revalidatePath(`/stories/${storyId}`);
+}
+
 export async function deleteAct(storyId: string, actId: string) {
   await prisma.$transaction([
     prisma.scene.updateMany({ where: { actId }, data: { actId: null } }),
