@@ -5,6 +5,8 @@ import { SidePanel } from "@/components/ui/SidePanel";
 import { StoryCard } from "@/components/stories/StoryCard";
 import { NewStoryForm } from "@/components/stories/NewStoryForm";
 import { ImportStoryButton } from "@/components/stories/ImportStoryButton";
+import { UnlinkedNotesButton, type UnlinkedNote } from "@/components/stories/UnlinkedNotesButton";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type Story = {
   id: string;
@@ -14,9 +16,10 @@ type Story = {
 
 type StoryDashboardProps = {
   stories: Story[];
+  unlinkedNotes: UnlinkedNote[];
 };
 
-export function StoryDashboard({ stories }: StoryDashboardProps) {
+export function StoryDashboard({ stories, unlinkedNotes }: StoryDashboardProps) {
   const [isNewOpen, setIsNewOpen] = useState(false);
 
   return (
@@ -31,6 +34,8 @@ export function StoryDashboard({ stories }: StoryDashboardProps) {
           </p>
         </div>
         <div className="flex shrink-0 items-start gap-2">
+          <ThemeToggle />
+          <UnlinkedNotesButton notes={unlinkedNotes} />
           <ImportStoryButton />
           <button
             onClick={() => setIsNewOpen(true)}

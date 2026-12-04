@@ -22,6 +22,7 @@ import { PlotThreadDetailPanel, type PlotThreadItem } from "@/components/threads
 import type { RelationshipItem } from "@/components/characters/RelationshipSection";
 import { StoryStats } from "@/components/StoryStats";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { ReplaceReferenceForm } from "@/components/write/ReplaceReferenceForm";
 import { FloatingTools } from "@/components/FloatingTools";
 import { WriteMode } from "@/components/write/WriteMode";
 import type { ChapterItem } from "@/components/write/ChapterList";
@@ -31,13 +32,16 @@ import { buildEntityIndex } from "@/lib/entityLinker";
 import type { Theme } from "@/lib/types";
 import { TrashPanel } from "@/components/trash/TrashPanel";
 import { WritingGoalsForm } from "@/components/WritingGoalsForm";
+import { EditStoryForm } from "@/components/stories/EditStoryForm";
 import { BackupExportButton } from "@/components/BackupExportButton";
 import { OutlineExportButton } from "@/components/OutlineExportButton";
-import { IconTrash } from "@/components/ui/icons";
+import { IconTrash, IconPencil, IconLink } from "@/components/ui/icons";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 type Character = {
   id: string;
   name: string;
+  aliases: string[];
   description: string;
   want: string | null;
   secretDesire: string | null;
@@ -111,6 +115,8 @@ export function StoryWorkspace({
   const [selected, setSelected] = useState<Selected>(null);
   const [isTrashOpen, setIsTrashOpen] = useState(false);
   const [isGoalsOpen, setIsGoalsOpen] = useState(false);
+  const [isEditStoryOpen, setIsEditStoryOpen] = useState(false);
+  const [isReplaceOpen, setIsReplaceOpen] = useState(false);
   const [writeSelectId, setWriteSelectId] = useState<string | null>(null);
   const [themeSelectId, setThemeSelectId] = useState<string | null>(null);
 
@@ -164,10 +170,10 @@ export function StoryWorkspace({
   );
 
   return (
-    <MentionStackProvider entities={entityIndex}>
+    <MentionStackProvider entities={entityIndex} storyId={story.id}>
     <HoverPreviewProvider>
     <div className="flex h-screen flex-col bg-stone-50 dark:bg-stone-950">
-      <header className="flex shrink-0 flex-col gap-3 border-b border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-950 px-6 py-3">
+      <header className="flex shrink-0 flex-col gap-3 border-b border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-950 px-6 py-3">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <Link
@@ -176,9 +182,19 @@ export function StoryWorkspace({
             >
               ← Todas las historias
             </Link>
-            <h1 className="truncate text-lg font-bold text-stone-900 dark:text-stone-50">
-              {story.title}
-            </h1>
+            <div className="flex min-w-0 items-center gap-1.5">
+              <h1 className="truncate text-lg font-bold text-stone-900 dark:text-stone-50">
+                {story.title}
+              </h1>
+              <button
+                onClick={() => setIsEditStoryOpen(true)}
+                className="shrink-0 rounded-lg p-1 text-stone-400 hover:bg-stone-100 dark:hover:bg-stone-800 hover:text-stone-700 dark:hover:text-stone-200 transition-colors"
+                title="Editar título y descripción"
+                aria-label="Editar título y descripción"
+              >
+                <IconPencil className="h-4 w-4" />
+              </button>
+            </div>
           </div>
           <StoryStats
             scenes={scenes}
@@ -219,29 +235,40 @@ export function StoryWorkspace({
             <OutlineExportButton storyId={story.id} storyTitle={story.title} />
             <BackupExportButton storyId={story.id} storyTitle={story.title} />
           </nav>
-          <GlobalSearch
-            characters={characters}
-            scenes={scenes}
-            notes={notes}
-            worldEntries={worldEntries}
-            plotThreads={plotThreads}
-            historyEvents={historyEvents}
-            chapters={chapters}
-            themes={themes}
-            onNavigate={(type, id) => {
-              if (type === "chapter") {
-                setTab("write");
-                setWriteSelectId(id);
-                return;
-              }
-              if (type === "theme") {
-                setTab("themes");
-                setThemeSelectId(id);
-                return;
-              }
-              navigateToEntity(type === "history" ? "event" : type, id);
-            }}
-          />
+          <div className="flex items-center gap-1.5">
+            <GlobalSearch
+              characters={characters}
+              scenes={scenes}
+              notes={notes}
+              worldEntries={worldEntries}
+              plotThreads={plotThreads}
+              historyEvents={historyEvents}
+              chapters={chapters}
+              themes={themes}
+              onNavigate={(type, id) => {
+                if (type === "chapter") {
+                  setTab("write");
+                  setWriteSelectId(id);
+                  return;
+                }
+                if (type === "theme") {
+                  setTab("themes");
+                  setThemeSelectId(id);
+                  return;
+                }
+                navigateToEntity(type === "history" ? "event" : type, id);
+              }}
+            />
+            <button
+              onClick={() => setIsReplaceOpen(true)}
+              className="rounded-lg p-2 text-stone-500 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+              title="Reemplazar hipervínculo en toda la historia"
+              aria-label="Reemplazar hipervínculo en toda la historia"
+            >
+              <IconLink className="h-4 w-4" />
+            </button>
+            <ThemeToggle />
+          </div>
         </div>
       </header>
 
@@ -357,6 +384,7 @@ export function StoryWorkspace({
             allCharacters={characters}
             relationships={relationships}
             scenes={scenes}
+            acts={acts}
             historyEvents={historyEvents}
             onSelectNote={(id) => navigateToEntity("note", id)}
           />
@@ -445,6 +473,7 @@ export function StoryWorkspace({
             thread={selectedThread}
             allScenes={sceneOptions}
             allCharacters={characters}
+            acts={acts}
             historyEvents={historyEvents}
             onSelectNote={(id) => navigateToEntity("note", id)}
           />
@@ -484,6 +513,27 @@ export function StoryWorkspace({
 
       <SidePanel isOpen={isTrashOpen} onClose={() => setIsTrashOpen(false)} title="Papelera">
         <TrashPanel storyId={story.id} isOpen={isTrashOpen} />
+      </SidePanel>
+
+      <SidePanel
+        isOpen={isEditStoryOpen}
+        onClose={() => setIsEditStoryOpen(false)}
+        title="Editar historia"
+      >
+        <EditStoryForm
+          storyId={story.id}
+          title={story.title}
+          description={story.description}
+          onSaved={() => setIsEditStoryOpen(false)}
+        />
+      </SidePanel>
+
+      <SidePanel
+        isOpen={isReplaceOpen}
+        onClose={() => setIsReplaceOpen(false)}
+        title="Reemplazar hipervínculo"
+      >
+        <ReplaceReferenceForm />
       </SidePanel>
 
       <SidePanel

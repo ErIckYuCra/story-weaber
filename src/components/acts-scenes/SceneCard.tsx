@@ -33,8 +33,6 @@ function SceneCardBody({
     if (cardRef.current) hoverPreview?.open(scene.id, cardRef.current.getBoundingClientRect());
   }
 
-  const excerpt =
-    scene.content.length > 140 ? `${scene.content.slice(0, 140)}…` : scene.content;
   const wordCount = countWords(scene.content);
   const hasConnections =
     scene.themes.length > 0 ||
@@ -53,7 +51,7 @@ function SceneCardBody({
     <div
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
-      className={`relative h-32 w-fit min-w-44 max-w-72 shrink-0 rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 dark:hover:border-orange-600 transition-all ${
+      className={`relative h-32 w-fit min-w-44 max-w-72 shrink-0 rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 dark:hover:border-orange-600 transition-all ${
         isDragging ? "opacity-40" : ""
       } ${isDropTarget ? "ring-2 ring-amber-500 border-amber-500" : ""}`}
     >
@@ -68,14 +66,12 @@ function SceneCardBody({
         </p>
       </div>
       {isFocusMode ? (
-        <>
-          <p className="mt-1.5 line-clamp-2 border-l-2 border-orange-400 dark:border-orange-700 pl-1.5 text-xs italic text-stone-600 dark:text-stone-300">
-            {focusNote ? <Linkified text={focusNote} /> : "Sin nota todavía — haz clic para escribir una."}
-          </p>
-          <p className="mt-1 line-clamp-2 text-[10px] text-stone-400" title="Contenido de la escena (solo lectura aquí)">
-            {excerpt ? <Linkified text={excerpt} /> : "Sin contenido todavía."}
-          </p>
-        </>
+        <p
+          className="mt-1.5 line-clamp-3 border-l-2 border-orange-400 dark:border-orange-700 pl-1.5 text-xs italic text-stone-600 dark:text-stone-300"
+          title="Nota de arco de este personaje/hilo en esta escena"
+        >
+          {focusNote ? <Linkified text={focusNote} /> : "Sin nota todavía — haz clic para escribir una."}
+        </p>
       ) : (
         <>
           <p className="text-xs text-stone-400 mt-1 truncate">

@@ -28,7 +28,7 @@ export function Checkbox({
         className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-[5px] border-2 transition-all duration-150 peer-focus-visible:ring-2 peer-focus-visible:ring-orange-600 peer-focus-visible:ring-offset-1 ${
           checked
             ? "border-orange-700 bg-orange-700"
-            : "border-stone-300 dark:border-stone-600 bg-white dark:bg-stone-900 group-hover:border-stone-400 dark:group-hover:border-stone-500"
+            : "border-stone-300 dark:border-stone-600 bg-stone-50 dark:bg-stone-900 group-hover:border-stone-400 dark:group-hover:border-stone-500"
         }`}
       >
         <svg

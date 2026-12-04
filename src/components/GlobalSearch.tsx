@@ -110,7 +110,7 @@ export function GlobalSearch({
         className="w-full rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
       />
       {isFocused && query.trim() && (
-        <div className="absolute right-0 z-50 mt-1 max-h-72 w-72 overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 shadow-lg">
+        <div className="absolute right-0 z-50 mt-1 max-h-72 w-72 overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 shadow-lg">
           {results.length === 0 ? (
             <p className="px-3 py-2 text-sm text-stone-400">Sin resultados.</p>
           ) : (

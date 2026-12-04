@@ -4,7 +4,8 @@ import { useState } from "react";
 import { NAME_PACKS, type NamePack } from "@/lib/namePacks";
 import { TONE_PACKS, type TonePack } from "@/lib/fantasyGenPacks";
 import { buildMarkovModel, generateBlendedWord } from "@/lib/markovName";
-import { IconDice, IconX, IconCheck } from "@/components/ui/icons";
+import { IconDice, IconCheck } from "@/components/ui/icons";
+import { DraggablePanel } from "@/components/ui/DraggablePanel";
 
 type Gender = "cualquiera" | "m" | "f";
 type Category = "persona" | "lugar" | "objeto" | "faccion";
@@ -155,20 +156,13 @@ export function NameGenerator() {
         <IconDice className="h-6 w-6" />
       </button>
 
-      {isOpen && (
-        <div className="animate-scale-in absolute bottom-full right-0 z-40 mb-2 flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif text-sm font-semibold text-stone-900 dark:text-stone-50">
-              Generador de nombres
-            </h3>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
-              aria-label="Cerrar"
-            >
-              <IconX className="h-5 w-5" />
-            </button>
-          </div>
+      <DraggablePanel
+        storageKey="sw:panel:name-generator"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Generador de nombres"
+        width={320}
+      >
           <div className="flex rounded-lg border border-stone-300 dark:border-stone-700 p-0.5">
             {(Object.keys(CATEGORY_LABELS) as Category[]).map((c) => (
               <button
@@ -285,8 +279,7 @@ export function NameGenerator() {
               ))}
             </div>
           )}
-        </div>
-      )}
+      </DraggablePanel>
     </div>
   );
 }

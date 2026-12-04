@@ -22,7 +22,7 @@ export function CharacterTimeline({
       {scenes.map((scene, index) => (
         <div key={scene.id} className="flex gap-3">
           <div className="flex flex-col items-center">
-            <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full border-2 border-orange-600 bg-white dark:bg-stone-950" />
+            <span className="mt-1.5 h-3 w-3 shrink-0 rounded-full border-2 border-orange-600 bg-stone-50 dark:bg-stone-950" />
             {index < scenes.length - 1 && (
               <span className="my-1 w-px flex-1 bg-stone-300 dark:bg-stone-700" />
             )}

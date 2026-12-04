@@ -21,6 +21,7 @@ export function UnlinkedMentionsWarning({
       type: "character",
       name: c.name,
       description: "",
+      aliases: [],
     }));
     const mentionedIds = findMentionedEntityIds(content, entities);
     return allCharacters.filter((c) => mentionedIds.has(c.id) && !linkedIds.has(c.id));

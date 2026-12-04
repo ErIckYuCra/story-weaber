@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { IconCheck } from "@/components/ui/icons";
+
+const MENU_MAX_HEIGHT = 240; // debe coincidir con max-h-60
 
 export function Select({
   name,
@@ -20,7 +22,16 @@ export function Select({
   const [internalValue, setInternalValue] = useState(defaultValue ?? options[0]?.value ?? "");
   const currentValue = isControlled ? value : internalValue;
   const [isOpen, setIsOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    if (!isOpen || !containerRef.current) return;
+    const rect = containerRef.current.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const spaceAbove = rect.top;
+    setOpenUpward(spaceBelow < MENU_MAX_HEIGHT && spaceAbove > spaceBelow);
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -54,7 +65,7 @@ export function Select({
       <button
         type="button"
         onClick={() => setIsOpen((v) => !v)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white dark:bg-stone-900 px-3 py-2 text-sm text-stone-900 dark:text-stone-50 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 ${
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-stone-50 dark:bg-stone-900 px-3 py-2 text-sm text-stone-900 dark:text-stone-50 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 ${
           isOpen
             ? "border-orange-600 ring-2 ring-orange-600/30"
             : "border-stone-300 dark:border-stone-700 hover:border-stone-400 dark:hover:border-stone-600"
@@ -75,7 +86,11 @@ export function Select({
       </button>
 
       {isOpen && (
-        <div className="animate-scale-in absolute z-20 mt-1.5 max-h-60 w-full min-w-max overflow-auto rounded-xl border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-900 p-1 shadow-xl ring-1 ring-black/5">
+        <div
+          className={`animate-scale-in absolute z-20 max-h-60 w-full min-w-max overflow-auto rounded-xl border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 p-1 shadow-xl ring-1 ring-black/5 ${
+            openUpward ? "bottom-full mb-1.5" : "top-full mt-1.5"
+          }`}
+        >
           {options.map((o) => {
             const isSelected = o.value === currentValue;
             return (

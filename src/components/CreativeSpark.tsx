@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { CHARACTER_QUESTIONS, COMPLICATIONS } from "@/lib/creativeSpark";
-import { IconBulb, IconX, IconCheck } from "@/components/ui/icons";
+import { IconBulb, IconCheck } from "@/components/ui/icons";
+import { DraggablePanel } from "@/components/ui/DraggablePanel";
 
 type Mode = "personaje" | "complicacion";
 
@@ -46,21 +47,13 @@ export function CreativeSpark() {
         <IconBulb className="h-6 w-6" />
       </button>
 
-      {isOpen && (
-        <div className="animate-scale-in absolute bottom-full right-0 z-40 mb-2 flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif text-sm font-semibold text-stone-900 dark:text-stone-50">
-              Chispa creativa
-            </h3>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
-              aria-label="Cerrar"
-            >
-              <IconX className="h-5 w-5" />
-            </button>
-          </div>
-
+      <DraggablePanel
+        storageKey="sw:panel:creative-spark"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Chispa creativa"
+        width={320}
+      >
           <div className="flex rounded-lg border border-stone-300 dark:border-stone-700 p-0.5">
             <button
               onClick={() => handleNext("personaje")}
@@ -114,8 +107,7 @@ export function CreativeSpark() {
               </button>
             )}
           </div>
-        </div>
-      )}
+      </DraggablePanel>
     </div>
   );
 }

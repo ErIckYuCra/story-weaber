@@ -49,7 +49,7 @@ function NoteCard({
         zIndex: isDragging ? 9999 : position.z,
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
       }}
-      className={`w-52 shrink-0 cursor-grab touch-none select-none rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 shadow-md active:cursor-grabbing hover:shadow-lg transition-shadow ${
+      className={`w-52 shrink-0 cursor-grab touch-none select-none rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-3 shadow-md active:cursor-grabbing hover:shadow-lg transition-shadow ${
         isDragging ? "opacity-90" : ""
       } ${note.resolved ? "opacity-60" : ""}`}
     >

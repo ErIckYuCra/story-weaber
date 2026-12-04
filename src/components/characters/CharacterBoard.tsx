@@ -77,7 +77,7 @@ function CharacterCard({
         zIndex: isDragging ? 9999 : position.z,
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
       }}
-      className={`w-44 shrink-0 select-none rounded-lg border bg-white dark:bg-stone-900 p-3 shadow-md transition-shadow ${
+      className={`w-44 shrink-0 select-none rounded-lg border bg-stone-50 dark:bg-stone-900 p-3 shadow-md transition-shadow ${
         linkMode ? "cursor-pointer" : "cursor-grab touch-none active:cursor-grabbing hover:shadow-lg"
       } ${
         isLinkSource
@@ -308,7 +308,7 @@ export function CharacterBoard({
 
         {sourceCharacter && targetCharacter && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20 dark:bg-black/40">
-            <div className="flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
+            <div className="flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-4 shadow-2xl">
               <div className="text-sm text-stone-700 dark:text-stone-200">
                 <b>{sourceCharacter.name}</b>
               </div>
@@ -386,7 +386,7 @@ function ConfirmEdgeDelete({
   if (!edge) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
+      <div className="flex w-full max-w-sm flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-4 shadow-2xl">
         <p className="text-sm text-stone-700 dark:text-stone-200">
           ¿Quitar la relación &quot;<Linkified text={edge.label} />&quot;?
         </p>

@@ -82,7 +82,7 @@ export function HoverPreviewPortal({
     <div
       ref={popoverRef}
       style={{ position: "fixed", left, top, width, maxHeight, zIndex: 45 }}
-      className="animate-scale-in overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-700 bg-white dark:bg-stone-800 p-3 pr-7 shadow-2xl text-xs text-stone-600 dark:text-stone-300"
+      className="animate-scale-in overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-700 bg-stone-50 dark:bg-stone-800 p-3 pr-7 shadow-2xl text-xs text-stone-600 dark:text-stone-300"
     >
       <button
         onClick={onClose}

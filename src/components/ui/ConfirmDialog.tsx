@@ -1,5 +1,7 @@
 "use client";
 
+import { createPortal } from "react-dom";
+
 export function ConfirmDialog({
   isOpen,
   title,
@@ -19,13 +21,13 @@ export function ConfirmDialog({
 }) {
   if (!isOpen) return null;
 
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
       <div
         onClick={onCancel}
         className="absolute inset-0 bg-stone-950/60 backdrop-blur-[2px]"
       />
-      <div className="animate-scale-in relative w-full max-w-sm rounded-xl bg-white dark:bg-stone-900 p-5 shadow-2xl ring-1 ring-black/5">
+      <div className="animate-scale-in relative w-full max-w-sm rounded-xl bg-stone-50 dark:bg-stone-900 p-5 shadow-2xl ring-1 ring-black/5">
         <h3 className="text-base font-semibold text-stone-900 dark:text-stone-50">{title}</h3>
         <p className="mt-2 text-sm text-stone-500 dark:text-stone-400">{message}</p>
         <div className="mt-5 flex justify-end gap-2">
@@ -47,6 +49,7 @@ export function ConfirmDialog({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

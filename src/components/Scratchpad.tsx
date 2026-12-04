@@ -3,9 +3,12 @@
 import { useRef, useState, useTransition } from "react";
 import { updateScratchpad } from "@/app/actions/scratchpad";
 import { createQuickNote } from "@/app/actions/notes";
+import { createQuickUnlinkedNote } from "@/app/actions/global-notes";
 import { getAllStoriesForPicker } from "@/app/actions/stories";
 import { StoryPicker } from "@/components/ui/StoryPicker";
-import { IconNote, IconX, IconCheck } from "@/components/ui/icons";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { IconNote, IconCheck, IconTrash } from "@/components/ui/icons";
+import { DraggablePanel } from "@/components/ui/DraggablePanel";
 
 export function Scratchpad({
   storyId,
@@ -25,6 +28,13 @@ export function Scratchpad({
   const [stories, setStories] = useState<{ id: string; title: string }[] | null>(null);
   const [targetStoryId, setTargetStoryId] = useState(storyId);
   const [noteSaveState, setNoteSaveState] = useState<"idle" | "saving" | "saved">("idle");
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+
+  function handleClear() {
+    setContent("");
+    startTransition(() => updateScratchpad(storyId, ""));
+    setIsClearConfirmOpen(false);
+  }
 
   function openSaveNote() {
     setIsSavingNoteOpen(true);
@@ -37,7 +47,11 @@ export function Scratchpad({
   async function handleSaveAsNote() {
     if (!content.trim()) return;
     setNoteSaveState("saving");
-    await createQuickNote(targetStoryId, content);
+    if (targetStoryId) {
+      await createQuickNote(targetStoryId, content);
+    } else {
+      await createQuickUnlinkedNote(content);
+    }
     setNoteSaveState("saved");
     setTimeout(() => {
       setIsSavingNoteOpen(false);
@@ -76,20 +90,13 @@ export function Scratchpad({
         <IconNote className="h-6 w-6" />
       </button>
 
-      {isOpen && (
-        <div className="animate-scale-in absolute bottom-full right-0 z-40 mb-2 flex w-80 flex-col gap-2 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
-          <div className="flex items-center justify-between">
-            <h3 className="font-serif text-sm font-semibold text-stone-900 dark:text-stone-50">
-              Bloc de notas rápido
-            </h3>
-            <button
-              onClick={() => setIsOpen(false)}
-              className="text-stone-400 hover:text-stone-700 dark:hover:text-stone-200"
-              aria-label="Cerrar"
-            >
-              <IconX className="h-5 w-5" />
-            </button>
-          </div>
+      <DraggablePanel
+        storageKey="sw:panel:scratchpad"
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        title="Bloc de notas rápido"
+        width={320}
+      >
           <p className="text-xs text-stone-400">
             Escribe cualquier idea. Selecciona un fragmento y arrástralo sobre una tarjeta de
             escena, personaje, evento, o sobre el encabezado de un acto o era, para agregarlo ahí
@@ -106,12 +113,24 @@ export function Scratchpad({
             className="w-full resize-none rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-2 py-1.5 text-sm font-serif leading-relaxed focus:outline-none focus:ring-2 focus:ring-amber-500"
           />
           <div className="flex items-center justify-between">
-            <button
-              onClick={openSaveNote}
-              className="text-xs font-medium text-stone-500 hover:text-amber-700 dark:hover:text-amber-500 transition-colors"
-            >
-              Guardar como nota...
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={openSaveNote}
+                className="text-xs font-medium text-stone-500 hover:text-amber-700 dark:hover:text-amber-500 transition-colors"
+              >
+                Guardar como nota...
+              </button>
+              {content.trim() && (
+                <button
+                  onClick={() => setIsClearConfirmOpen(true)}
+                  title="Limpiar bloc de notas"
+                  aria-label="Limpiar bloc de notas"
+                  className="flex items-center gap-1 text-xs font-medium text-stone-400 hover:text-red-600 dark:hover:text-red-500 transition-colors"
+                >
+                  <IconTrash className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <button
               onClick={handleSave}
               disabled={isPending}
@@ -127,7 +146,10 @@ export function Scratchpad({
                 Guardar este contenido como una nota en:
               </p>
               <StoryPicker
-                stories={stories ?? [{ id: storyId, title: storyTitle }]}
+                stories={[
+                  { id: "", title: "Sin historia (idea suelta)" },
+                  ...(stories ?? [{ id: storyId, title: storyTitle }]),
+                ]}
                 value={targetStoryId}
                 onChange={setTargetStoryId}
               />
@@ -156,8 +178,16 @@ export function Scratchpad({
               </div>
             </div>
           )}
-        </div>
-      )}
+      </DraggablePanel>
+
+      <ConfirmDialog
+        isOpen={isClearConfirmOpen}
+        title="Limpiar bloc de notas"
+        message="¿Borrar todo el contenido del bloc de notas rápido? Esta acción no se puede deshacer."
+        confirmLabel="Limpiar"
+        onCancel={() => setIsClearConfirmOpen(false)}
+        onConfirm={handleClear}
+      />
     </div>
   );
 }

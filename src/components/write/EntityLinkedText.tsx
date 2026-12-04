@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { linkifyText, type LinkableEntity } from "@/lib/entityLinker";
+import { addEntityAlias, createWorldEntryFromSelection } from "@/app/actions/entity-links";
 import { IconX } from "@/components/ui/icons";
 
 // `depth` es la profundidad real de anidamiento (0 = mención en el texto
@@ -12,13 +13,23 @@ type PopoverEntry = LinkableEntity & { x: number; y: number; depth: number };
 
 type MentionStackApi = {
   entities: LinkableEntity[];
+  storyId: string;
   openAt: (depth: number, entity: LinkableEntity, rect: DOMRect) => void;
   scheduleCloseFrom: (depth: number) => void;
   cancelScheduledClose: () => void;
   closeFrom: (depth: number) => void;
+  linkSelectionToEntity: (entityType: "character" | "world", entityId: string, text: string) => Promise<void>;
+  createWorldEntryFromText: (text: string) => Promise<{ id: string; title: string } | null>;
 };
 
 const MentionStackContext = createContext<MentionStackApi | null>(null);
+
+// Hook para que cualquier textarea vinculable acceda al índice de entidades
+// y a las acciones de vinculación sin necesidad de recibir storyId por props
+// en cada uno de sus ~20 puntos de uso.
+export function useMentionStack() {
+  return useContext(MentionStackContext);
+}
 
 const POPOVER_WIDTH = 320;
 const CLOSE_DELAY_MS = 200;
@@ -26,9 +37,11 @@ const MAX_CHAIN = 5;
 
 export function MentionStackProvider({
   entities,
+  storyId,
   children,
 }: {
   entities: LinkableEntity[];
+  storyId: string;
   children: ReactNode;
 }) {
   const [stack, setStack] = useState<PopoverEntry[]>([]);
@@ -86,9 +99,32 @@ export function MentionStackProvider({
     return () => document.removeEventListener("mousedown", handleMouseDown);
   }, [stack.length, closeFrom]);
 
+  const linkSelectionToEntity = useCallback(
+    async (entityType: "character" | "world", entityId: string, text: string) => {
+      await addEntityAlias(storyId, entityType, entityId, text);
+    },
+    [storyId],
+  );
+
+  const createWorldEntryFromText = useCallback(
+    async (text: string) => {
+      return createWorldEntryFromSelection(storyId, text);
+    },
+    [storyId],
+  );
+
   return (
     <MentionStackContext.Provider
-      value={{ entities, openAt, scheduleCloseFrom, cancelScheduledClose, closeFrom }}
+      value={{
+        entities,
+        storyId,
+        openAt,
+        scheduleCloseFrom,
+        cancelScheduledClose,
+        closeFrom,
+        linkSelectionToEntity,
+        createWorldEntryFromText,
+      }}
     >
       {children}
       <div ref={popoversContainerRef}>
@@ -98,7 +134,7 @@ export function MentionStackProvider({
             onMouseEnter={cancelScheduledClose}
             onMouseLeave={() => scheduleCloseFrom(entry.depth)}
             style={{ position: "fixed", left: entry.x, top: entry.y, width: POPOVER_WIDTH, zIndex: 50 + entry.depth }}
-            className="max-h-72 overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 shadow-2xl animate-scale-in"
+            className="max-h-72 overflow-y-auto rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-3 shadow-2xl animate-scale-in"
           >
             <div className="mb-1.5 flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-orange-700 dark:text-orange-500">

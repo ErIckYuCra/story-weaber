@@ -227,26 +227,23 @@ export function BackstoryZone({
           };
 
           return (
-            <div
+            <EraGroup
               key={containerId}
-              className={`flex h-full items-stretch ${index > 0 ? "ml-10" : ""}`}
-            >
-              <EraGroup
-                containerId={containerId}
-                era={era}
-                storyId={storyId}
-                events={eventMap[containerId] ?? []}
-                scenes={scenes}
-                onSelectEvent={onSelectEvent}
-                onSelectEra={onSelectEra}
-                canMoveLeft={canMoveLeft}
-                canMoveRight={canMoveRight}
-                onMoveLeft={handleMoveLeft}
-                onMoveRight={handleMoveRight}
-                focusCharacterId={focusCharacterId}
-                focusThreadId={focusThreadId}
-              />
-            </div>
+              className={index > 0 ? "ml-10" : ""}
+              containerId={containerId}
+              era={era}
+              storyId={storyId}
+              events={eventMap[containerId] ?? []}
+              scenes={scenes}
+              onSelectEvent={onSelectEvent}
+              onSelectEra={onSelectEra}
+              canMoveLeft={canMoveLeft}
+              canMoveRight={canMoveRight}
+              onMoveLeft={handleMoveLeft}
+              onMoveRight={handleMoveRight}
+              focusCharacterId={focusCharacterId}
+              focusThreadId={focusThreadId}
+            />
           );
         })}
 

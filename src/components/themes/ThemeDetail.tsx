@@ -72,7 +72,7 @@ export function ThemeDetail({
           <LinkableTextarea
             name="description"
             defaultValue={theme.description ?? ""}
-            rows={3}
+            rows={5}
             placeholder="Ej. ¿Hasta dónde llega la lealtad cuando contradice la propia supervivencia?"
             className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm font-serif leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
           />
@@ -84,7 +84,7 @@ export function ThemeDetail({
           <LinkableTextarea
             name="resolution"
             defaultValue={theme.resolution ?? ""}
-            rows={3}
+            rows={5}
             placeholder="Puede quedar abierto — anota tu postura actual, cambiará mientras escribes."
             className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm font-serif leading-relaxed focus:outline-none focus:ring-2 focus:ring-orange-600"
           />

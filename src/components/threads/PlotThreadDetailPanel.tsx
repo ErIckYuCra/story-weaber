@@ -15,6 +15,7 @@ import { ThreadNoteRow } from "./ThreadNoteRow";
 import { EventThreadNoteRow } from "./EventThreadNoteRow";
 import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 import type { EventItem } from "@/components/backstory/BackstoryZone";
+import type { ActItem } from "@/components/acts-scenes/ActTimeline";
 
 export type PlotThreadItem = {
   id: string;
@@ -24,7 +25,7 @@ export type PlotThreadItem = {
   scenes: {
     sceneId: string | null;
     progressNote: string | null;
-    scene: { id: string; title: string; position: number; content: string } | null;
+    scene: { id: string; title: string; actId: string | null; position: number; content: string } | null;
   }[];
   characters: { characterId: string }[];
   noteLinks: { note: { id: string; content: string } }[];
@@ -40,6 +41,7 @@ export function PlotThreadDetailPanel({
   thread,
   allScenes,
   allCharacters,
+  acts,
   historyEvents,
   onSelectNote,
 }: {
@@ -47,16 +49,28 @@ export function PlotThreadDetailPanel({
   thread: PlotThreadItem;
   allScenes: { id: string; title: string }[];
   allCharacters: { id: string; name: string }[];
+  acts: ActItem[];
   historyEvents: EventItem[];
   onSelectNote: (id: string) => void;
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [addSceneId, setAddSceneId] = useState("");
-  const linkedScenes = thread.scenes.filter(
-    (s): s is typeof s & { sceneId: string; scene: NonNullable<typeof s.scene> } =>
-      s.sceneId !== null && s.scene !== null,
-  );
+  const actOrder = new Map(acts.map((a, i) => [a.id, i]));
+  function timelinePosition(actId: string | null, position: number): [number, number] {
+    const actRank = actId !== null ? (actOrder.get(actId) ?? acts.length) : acts.length;
+    return [actRank, position];
+  }
+  const linkedScenes = thread.scenes
+    .filter(
+      (s): s is typeof s & { sceneId: string; scene: NonNullable<typeof s.scene> } =>
+        s.sceneId !== null && s.scene !== null,
+    )
+    .sort((a, b) => {
+      const [aRank, aPos] = timelinePosition(a.scene.actId, a.scene.position);
+      const [bRank, bPos] = timelinePosition(b.scene.actId, b.scene.position);
+      return aRank - bRank || aPos - bPos;
+    });
   const linkedSceneIds = new Set(linkedScenes.map((s) => s.sceneId));
   const linkedCharacterIds = new Set(thread.characters.map((c) => c.characterId));
   const unlinkedScenes = allScenes.filter((s) => !linkedSceneIds.has(s.id));
@@ -89,7 +103,7 @@ export function PlotThreadDetailPanel({
           <LinkableTextarea
             name="description"
             defaultValue={thread.description ?? ""}
-            rows={5}
+            rows={7}
             className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
           />
         </div>

@@ -164,6 +164,33 @@ export function IconPencil({ className }: { className?: string }) {
   );
 }
 
+export function IconLink({ className }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <path d="M9.5 14.5l5-5" />
+      <path d="M11 6.5l1.2-1.2a3.6 3.6 0 0 1 5 5L16 11.5" />
+      <path d="M13 17.5l-1.2 1.2a3.6 3.6 0 0 1-5-5L8 12.5" />
+    </Svg>
+  );
+}
+
+export function IconSun({ className }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <circle cx="12" cy="12" r="4.25" />
+      <path d="M12 3v2.2M12 18.8V21M21 12h-2.2M5.2 12H3M18.4 5.6l-1.55 1.55M7.15 16.85l-1.55 1.55M18.4 18.4l-1.55-1.55M7.15 7.15L5.6 5.6" />
+    </Svg>
+  );
+}
+
+export function IconMoon({ className }: { className?: string }) {
+  return (
+    <Svg className={className}>
+      <path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a6.8 6.8 0 0 0 10.5 10.5Z" />
+    </Svg>
+  );
+}
+
 export function IconBell({ className }: { className?: string }) {
   return (
     <Svg className={className}>

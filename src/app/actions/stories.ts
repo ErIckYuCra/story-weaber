@@ -17,6 +17,19 @@ export async function createStory(formData: FormData) {
   redirect(`/stories/${story.id}`);
 }
 
+export async function updateStory(storyId: string, title: string, description: string) {
+  const trimmedTitle = title.trim();
+  if (!trimmedTitle) return;
+
+  await prisma.story.update({
+    where: { id: storyId },
+    data: { title: trimmedTitle, description: description.trim() || null },
+  });
+
+  revalidatePath("/");
+  revalidatePath(`/stories/${storyId}`);
+}
+
 export async function deleteStory(storyId: string) {
   await prisma.story.delete({ where: { id: storyId } });
   revalidatePath("/");

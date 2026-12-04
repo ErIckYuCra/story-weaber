@@ -35,7 +35,7 @@ export function CharacterForm({
         <LinkableTextarea
           name="description"
           defaultValue=""
-          rows={5}
+          rows={7}
           className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
         />
       </div>

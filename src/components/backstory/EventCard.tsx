@@ -31,11 +31,6 @@ function EventCardBody({
     if (cardRef.current) hoverPreview?.open(event.id, cardRef.current.getBoundingClientRect());
   }
 
-  const excerpt =
-    (event.description ?? "").length > 140
-      ? `${event.description!.slice(0, 140)}…`
-      : event.description ?? "";
-
   const focusNote = focusCharacterId
     ? (event.characters.find((c) => c.characterId === focusCharacterId)?.note ?? "")
     : focusThreadId
@@ -47,7 +42,7 @@ function EventCardBody({
     <div
       ref={cardRef}
       onMouseEnter={handleMouseEnter}
-      className={`relative h-32 w-fit min-w-44 max-w-72 shrink-0 rounded-lg border border-amber-200 dark:border-amber-900 bg-white dark:bg-stone-900 p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 transition-all ${
+      className={`relative h-32 w-fit min-w-44 max-w-72 shrink-0 rounded-lg border border-amber-200 dark:border-amber-900 bg-stone-50 dark:bg-stone-900 p-3 shadow-sm cursor-grab active:cursor-grabbing hover:border-amber-500 hover:shadow-md hover:-translate-y-0.5 transition-all ${
         isDragging ? "opacity-40" : ""
       } ${isDropTarget ? "ring-2 ring-amber-500" : ""}`}
     >
@@ -60,17 +55,12 @@ function EventCardBody({
         </p>
       )}
       {isFocusMode ? (
-        <>
-          <p className="mt-1.5 line-clamp-2 border-l-2 border-amber-500 dark:border-amber-700 pl-1.5 text-xs italic text-stone-600 dark:text-stone-300">
-            {focusNote ? <Linkified text={focusNote} /> : "Sin nota todavía — haz clic para escribir una."}
-          </p>
-          <p
-            className="mt-1 line-clamp-2 text-[10px] text-stone-400"
-            title="Descripción del evento (solo lectura aquí)"
-          >
-            {excerpt ? <Linkified text={excerpt} /> : "Sin descripción todavía."}
-          </p>
-        </>
+        <p
+          className="mt-1.5 line-clamp-3 border-l-2 border-amber-500 dark:border-amber-700 pl-1.5 text-xs italic text-stone-600 dark:text-stone-300"
+          title="Nota de arco de este personaje/hilo en este evento"
+        >
+          {focusNote ? <Linkified text={focusNote} /> : "Sin nota todavía — haz clic para escribir una."}
+        </p>
       ) : (
         <p className="text-xs text-stone-400 mt-1 truncate">
           {event.characters.length > 0

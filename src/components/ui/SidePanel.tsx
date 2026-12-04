@@ -1,7 +1,16 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { IconX } from "@/components/ui/icons";
+
+const noopSubscribe = () => () => {};
+
+// Sirve solo para saber si ya estamos en el cliente (para el portal de abajo)
+// sin disparar un setState dentro de un efecto ni desincronizar el HTML del SSR.
+function useMounted() {
+  return useSyncExternalStore(noopSubscribe, () => true, () => false);
+}
 
 type SidePanelProps = {
   isOpen: boolean;
@@ -11,6 +20,8 @@ type SidePanelProps = {
 };
 
 export function SidePanel({ isOpen, onClose, title, children }: SidePanelProps) {
+  const mounted = useMounted();
+
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -19,7 +30,13 @@ export function SidePanel({ isOpen, onClose, title, children }: SidePanelProps) 
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, [isOpen, onClose]);
 
-  return (
+  if (!mounted) return null;
+
+  // Se monta en un portal a document.body: si el panel viviera dentro de un
+  // ancestro con `transform` (p. ej. las tarjetas con hover:-translate-y),
+  // ese ancestro se vuelve el contenedor de los `position: fixed` internos
+  // y el panel queda encajonado ahí en vez de cubrir toda la pantalla.
+  return createPortal(
     <div
       className={`fixed inset-0 z-50 ${isOpen ? "" : "pointer-events-none"}`}
       aria-hidden={!isOpen}
@@ -31,8 +48,8 @@ export function SidePanel({ isOpen, onClose, title, children }: SidePanelProps) 
         }`}
       />
       <div
-        className={`absolute right-0 top-0 h-full w-full max-w-md bg-white dark:bg-stone-900 shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col ${
-          isOpen ? "translate-x-0" : "translate-x-full"
+        className={`absolute right-0 top-0 h-full w-full max-w-md bg-stone-50 dark:bg-stone-900 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] flex flex-col ${
+          isOpen ? "translate-x-0 shadow-2xl" : "translate-x-full"
         }`}
       >
         <div className="flex items-start justify-between gap-3 border-b border-stone-200 dark:border-stone-800 px-5 py-4">
@@ -49,6 +66,7 @@ export function SidePanel({ isOpen, onClose, title, children }: SidePanelProps) 
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

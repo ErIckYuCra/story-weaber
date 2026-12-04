@@ -46,6 +46,7 @@ export default async function StoryPage({
       select: {
         id: true,
         name: true,
+        aliases: true,
         description: true,
         want: true,
         secretDesire: true,
@@ -189,6 +190,7 @@ export default async function StoryPage({
       select: {
         id: true,
         title: true,
+        aliases: true,
         category: true,
         description: true,
         scenes: {
@@ -231,7 +233,7 @@ export default async function StoryPage({
           select: {
             sceneId: true,
             progressNote: true,
-            scene: { select: { id: true, title: true, position: true, content: true } },
+            scene: { select: { id: true, title: true, actId: true, position: true, content: true } },
           },
         },
         characters: { where: { character: { deletedAt: null } }, select: { characterId: true } },

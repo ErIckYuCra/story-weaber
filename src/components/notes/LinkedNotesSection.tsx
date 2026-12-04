@@ -19,7 +19,7 @@ export function LinkedNotesSection({
           <button
             key={note.id}
             onClick={() => onSelectNote(note.id)}
-            className="line-clamp-3 text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-2.5 text-sm font-serif leading-relaxed text-stone-700 dark:text-stone-200 hover:border-orange-500 dark:hover:border-orange-600 transition-colors"
+            className="line-clamp-3 text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-2.5 text-sm font-serif leading-relaxed text-stone-700 dark:text-stone-200 hover:border-orange-500 dark:hover:border-orange-600 transition-colors"
           >
             {note.content}
           </button>

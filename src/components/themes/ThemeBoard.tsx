@@ -69,7 +69,7 @@ function ThemeCard({
         transform: transform ? `translate3d(${transform.x}px, ${transform.y}px, 0)` : undefined,
         borderColor: theme.color,
       }}
-      className={`w-52 shrink-0 select-none rounded-lg border-2 bg-white dark:bg-stone-900 p-3 shadow-md transition-shadow ${
+      className={`w-52 shrink-0 select-none rounded-lg border-2 bg-stone-50 dark:bg-stone-900 p-3 shadow-md transition-shadow ${
         linkMode ? "cursor-pointer" : "cursor-grab touch-none active:cursor-grabbing hover:shadow-lg"
       } ${isDragging ? "opacity-90" : ""} ${
         isLinkSource ? "ring-2 ring-orange-600 ring-offset-2 dark:ring-offset-stone-950" : ""
@@ -323,7 +323,7 @@ export function ThemeBoard({
 
         {sourceTheme && targetTheme && (
           <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/20 dark:bg-black/40">
-            <div className="flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-4 shadow-2xl">
+            <div className="flex w-80 flex-col gap-3 rounded-xl border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-4 shadow-2xl">
               <div className="text-sm text-stone-700 dark:text-stone-200">
                 <b>{sourceTheme.name}</b>
               </div>

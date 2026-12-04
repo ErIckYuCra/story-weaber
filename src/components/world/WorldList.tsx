@@ -40,7 +40,7 @@ export function WorldList({
             <button
               key={entry.id}
               onClick={() => onSelect(entry.id)}
-              className="text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 shadow-sm hover:border-orange-500 hover:shadow-md dark:hover:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-600 transition-shadow transition-colors"
+              className="text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-3 shadow-sm hover:border-orange-500 hover:shadow-md dark:hover:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-600 transition-shadow transition-colors"
             >
               <span className="inline-block rounded-full bg-stone-100 dark:bg-stone-800 px-2 py-0.5 text-[11px] font-medium text-stone-500 dark:text-stone-400 mb-1.5">
                 {entry.category}

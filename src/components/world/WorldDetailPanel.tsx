@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/Select";
 import { Checkbox } from "@/components/ui/Checkbox";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { LinkableTextarea } from "@/components/ui/LinkableTextarea";
+import { AliasManager } from "@/components/ui/AliasManager";
 import { LinkedNotesSection } from "@/components/notes/LinkedNotesSection";
 
 const CATEGORIES = ["Lugar", "Facción", "Símbolo", "Regla", "Historia", "Otro"];
@@ -20,6 +21,7 @@ const CATEGORY_OPTIONS = CATEGORIES.map((c) => ({ value: c, label: c }));
 export type WorldEntryItem = {
   id: string;
   title: string;
+  aliases: string[];
   category: string;
   description: string;
   scenes: { sceneId: string; note: string | null }[];
@@ -96,6 +98,12 @@ export function WorldDetailPanel({
             className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
           />
         </div>
+        <AliasManager
+          storyId={storyId}
+          entityType="world"
+          entityId={entry.id}
+          aliases={entry.aliases}
+        />
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-stone-700 dark:text-stone-300">
             Categoría
@@ -109,7 +117,7 @@ export function WorldDetailPanel({
           <LinkableTextarea
             name="description"
             defaultValue={entry.description}
-            rows={6}
+            rows={8}
             className="rounded-lg border border-stone-300 dark:border-stone-700 bg-transparent px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-600"
           />
         </div>

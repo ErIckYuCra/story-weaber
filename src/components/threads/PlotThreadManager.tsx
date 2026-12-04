@@ -39,7 +39,7 @@ function ThreadCard({
       className={`relative rounded-lg border p-3 shadow-sm transition-colors ${
         isSelected
           ? "border-orange-600 bg-orange-50 dark:bg-orange-950/20"
-          : "border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 hover:border-orange-500 hover:shadow-md dark:hover:border-orange-600"
+          : "border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 hover:border-orange-500 hover:shadow-md dark:hover:border-orange-600"
       }`}
     >
       <button onClick={onSelect} className="block w-full text-left">
@@ -181,6 +181,7 @@ export function PlotThreadManager({
                   sceneIds: arcSceneIds,
                   eventIds: arcEvents.map((e) => e.id),
                 }}
+                forcedFilterLabel="esta subtrama"
                 focusThreadId={activeThread.id}
               />
             </div>

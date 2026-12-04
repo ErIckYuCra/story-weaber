@@ -67,7 +67,7 @@ function CharacterChip({
       className={`relative flex items-center gap-0.5 rounded-full border pl-3 pr-1 py-1 shadow-sm transition-colors ${
         isSelected
           ? "border-orange-700 bg-orange-700 text-white"
-          : "border-stone-300 dark:border-stone-700 bg-white dark:bg-stone-900 text-stone-700 dark:text-stone-200 hover:border-orange-500"
+          : "border-stone-300 dark:border-stone-700 bg-stone-50 dark:bg-stone-900 text-stone-700 dark:text-stone-200 hover:border-orange-500"
       } ${isDragOver ? "ring-2 ring-amber-500 border-amber-500 bg-amber-50 dark:bg-amber-950/40" : ""}`}
     >
       <button onClick={onSelect} className="text-sm focus-visible:outline-none">
@@ -273,6 +273,7 @@ export function CharacterList({
                   sceneIds: arcScenes.map((s) => s.id),
                   eventIds: arcEvents.map((e) => e.id),
                 }}
+                forcedFilterLabel="este personaje"
                 focusCharacterId={activeCharacter.id}
               />
             </div>

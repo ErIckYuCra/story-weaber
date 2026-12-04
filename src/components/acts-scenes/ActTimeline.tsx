@@ -87,6 +87,7 @@ export function ActTimeline({
   onSelectEvent,
   onSelectEra,
   forcedSceneFilter,
+  forcedFilterLabel = "este capítulo",
   onClearForcedFilter,
   onReapplyForcedFilter,
   focusCharacterId,
@@ -102,6 +103,7 @@ export function ActTimeline({
   onSelectEvent: (id: string) => void;
   onSelectEra: (id: string) => void;
   forcedSceneFilter?: ForcedSceneFilter | null;
+  forcedFilterLabel?: string;
   onClearForcedFilter?: () => void;
   onReapplyForcedFilter?: () => void;
   focusCharacterId?: string | null;
@@ -111,6 +113,7 @@ export function ActTimeline({
   const [activeScene, setActiveScene] = useState<SceneItem | null>(null);
   const [isNewActOpen, setIsNewActOpen] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const scrollStorageKey = `sw:timeline-scroll:${storyId}`;
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -123,6 +126,21 @@ export function ActTimeline({
     el.addEventListener("wheel", handleWheel, { passive: false });
     return () => el.removeEventListener("wheel", handleWheel);
   }, []);
+
+  // Restaura la posición horizontal al volver a esta pestaña (se desmonta el
+  // componente al cambiar de pestaña, así que el scroll normal se perdería).
+  useEffect(() => {
+    const el = scrollContainerRef.current;
+    if (!el) return;
+    const saved = sessionStorage.getItem(scrollStorageKey);
+    if (saved) el.scrollLeft = Number(saved);
+
+    function handleScroll() {
+      sessionStorage.setItem(scrollStorageKey, String(el!.scrollLeft));
+    }
+    el.addEventListener("scroll", handleScroll, { passive: true });
+    return () => el.removeEventListener("scroll", handleScroll);
+  }, [scrollStorageKey]);
   const isDraggingRef = useRef(false);
   const dragStartSnapshotRef = useRef<{ containerId: string; orderedIds: string[] } | null>(null);
   const [changeNotification, setChangeNotification] = useState<{
@@ -353,7 +371,7 @@ export function ActTimeline({
     <div className="relative flex h-full flex-col">
       {changeNotification && (
         <div className="animate-fade-in-up pointer-events-none absolute bottom-4 left-1/2 z-30 -translate-x-1/2">
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-amber-300 dark:border-amber-800 bg-white dark:bg-stone-900 px-4 py-2 shadow-lg">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-amber-300 dark:border-amber-800 bg-stone-50 dark:bg-stone-900 px-4 py-2 shadow-lg">
             <IconBell className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <span className="text-xs text-stone-600 dark:text-stone-300">
               <b className="font-medium text-stone-900 dark:text-stone-50">
@@ -387,7 +405,7 @@ export function ActTimeline({
       {forcedSceneFilter && (
         <div className="flex items-center gap-2 border-b border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 px-4 py-2">
           <span className="text-xs text-amber-800 dark:text-amber-300">
-            Mostrando solo lo que toca este capítulo
+            Mostrando solo lo que toca {forcedFilterLabel}
           </span>
           {onClearForcedFilter && (
             <button
@@ -407,7 +425,7 @@ export function ActTimeline({
             onClick={onReapplyForcedFilter}
             className="text-xs font-medium text-orange-700 dark:text-orange-500 hover:underline"
           >
-            Mostrar solo este capítulo
+            Mostrar solo {forcedFilterLabel}
           </button>
         </div>
       )}
@@ -512,7 +530,7 @@ export function ActTimeline({
 
       <div
         ref={scrollContainerRef}
-        className="no-scrollbar flex h-full min-h-0 items-stretch gap-0 overflow-x-auto px-4 py-4"
+        className="no-scrollbar flex flex-1 min-h-0 items-stretch gap-8 overflow-x-auto px-4 py-4"
       >
         <BackstoryZone
           storyId={storyId}
@@ -526,7 +544,7 @@ export function ActTimeline({
           focusThreadId={focusThreadId}
         />
 
-        <div className="mx-4 w-px shrink-0 self-stretch bg-stone-400 dark:bg-stone-600" />
+        <div className="w-px shrink-0 self-stretch bg-stone-400 dark:bg-stone-600" />
 
         <DndContext
           id="acts-scenes-dnd"
@@ -556,36 +574,43 @@ export function ActTimeline({
             };
 
             return (
-              <div
+              <ActGroup
                 key={containerId}
-                className={`flex h-full items-stretch ${index > 0 ? "ml-10" : ""}`}
-              >
-                <ActGroup
-                  containerId={containerId}
-                  act={act}
-                  storyId={storyId}
-                  scenes={visibleScenesFor(containerId)}
-                  onSelectScene={onSelectScene}
-                  onSelectAct={onSelectAct}
-                  canMoveLeft={canMoveLeft}
-                  canMoveRight={canMoveRight}
-                  onMoveLeft={handleMoveLeft}
-                  onMoveRight={handleMoveRight}
-                  threadLanes={threadLanes}
-                  characterLanes={characterLanes}
-                  focusCharacterId={focusCharacterId}
-                  focusThreadId={focusThreadId}
-                />
-              </div>
+                containerId={containerId}
+                act={act}
+                storyId={storyId}
+                scenes={visibleScenesFor(containerId)}
+                onSelectScene={onSelectScene}
+                onSelectAct={onSelectAct}
+                canMoveLeft={canMoveLeft}
+                canMoveRight={canMoveRight}
+                onMoveLeft={handleMoveLeft}
+                onMoveRight={handleMoveRight}
+                threadLanes={threadLanes}
+                characterLanes={characterLanes}
+                focusCharacterId={focusCharacterId}
+                focusThreadId={focusThreadId}
+                showDivider={index > 0}
+              />
             );
           })}
 
-          <button
-            onClick={() => setIsNewActOpen(true)}
-            className="ml-10 flex h-28 w-44 shrink-0 items-center justify-center self-center rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-700 text-sm font-medium text-stone-400 hover:border-orange-500 hover:text-orange-700 dark:hover:border-orange-600 dark:hover:text-orange-500 focus-visible:ring-2 focus-visible:ring-orange-600 transition-colors"
+          <div
+            className={`flex shrink-0 items-center self-center ${
+              containerOrder.length > 0
+                ? "border-l border-stone-200 dark:border-stone-800 pl-4"
+                : ""
+            }`}
           >
-            + Nuevo acto
-          </button>
+            <div className="h-28 w-44 shrink-0">
+              <button
+                onClick={() => setIsNewActOpen(true)}
+                className="flex h-full w-full items-center justify-center rounded-lg border-2 border-dashed border-stone-300 dark:border-stone-700 text-sm font-medium text-stone-400 hover:border-orange-500 hover:text-orange-700 dark:hover:border-orange-600 dark:hover:text-orange-500 focus-visible:ring-2 focus-visible:ring-orange-600 transition-colors"
+              >
+                + Nuevo acto
+              </button>
+            </div>
+          </div>
 
           <DragOverlay>
             {activeScene ? <SceneCardOverlay scene={activeScene} /> : null}

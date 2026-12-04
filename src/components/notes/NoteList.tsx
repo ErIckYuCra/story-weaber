@@ -170,7 +170,7 @@ export function NoteList({
               key={note.id}
               onClick={() => onSelect(note.id)}
               style={{ animationDelay: `${Math.min(index, 8) * 30}ms` }}
-              className={`animate-fade-in-up text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-white dark:bg-stone-900 p-3 shadow-sm hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 dark:hover:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-600 transition-all ${
+              className={`animate-fade-in-up text-left rounded-lg border border-stone-200 dark:border-stone-800 bg-stone-50 dark:bg-stone-900 p-3 shadow-sm hover:border-orange-500 hover:shadow-md hover:-translate-y-0.5 dark:hover:border-orange-600 focus-visible:ring-2 focus-visible:ring-orange-600 transition-all ${
                 note.resolved ? "opacity-60" : ""
               }`}
             >

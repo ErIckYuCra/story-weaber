@@ -66,6 +66,7 @@ export function EraGroup({
   onMoveRight,
   focusCharacterId,
   focusThreadId,
+  className,
 }: {
   containerId: string;
   era: EraItem | null;
@@ -80,6 +81,7 @@ export function EraGroup({
   onMoveRight?: () => void;
   focusCharacterId?: string | null;
   focusThreadId?: string | null;
+  className?: string;
 }) {
   const { setNodeRef } = useDroppable({ id: containerId });
   const [isNewEventOpen, setIsNewEventOpen] = useState(false);
@@ -95,7 +97,7 @@ export function EraGroup({
   });
 
   return (
-    <div className="flex h-full shrink-0 flex-col justify-center">
+    <div className={`flex h-full shrink-0 flex-col justify-center ${className ?? ""}`}>
       <div
         onDragOver={era ? onHeaderDragOver : undefined}
         onDragLeave={era ? onHeaderDragLeave : undefined}
@@ -159,7 +161,7 @@ export function EraGroup({
         <div ref={setNodeRef} className="flex min-w-[7rem] items-end gap-0">
           {events.map((event, index) => (
             <Fragment key={event.id}>
-              <div className="flex flex-col items-center gap-0 px-1.5">
+              <div className="flex shrink-0 flex-col items-center gap-0 px-1.5">
                 <EventCard
                   event={event}
                   onSelect={() => onSelectEvent(event.id)}
@@ -168,14 +170,14 @@ export function EraGroup({
                   focusThreadId={focusThreadId}
                 />
                 <div className="h-4 w-px bg-amber-300 dark:bg-amber-800" />
-                <div className="h-3 w-3 shrink-0 rounded-full border-2 border-amber-500 bg-white dark:bg-stone-950" />
+                <div className="h-3 w-3 shrink-0 rounded-full border-2 border-amber-500 bg-stone-50 dark:bg-stone-950" />
               </div>
               {index < events.length - 1 && (
                 <div className="mb-[7px] h-0.5 w-8 shrink-0 bg-amber-300 dark:bg-amber-800" />
               )}
             </Fragment>
           ))}
-          <div className="flex flex-col items-center gap-0 px-1.5">
+          <div className="flex shrink-0 flex-col items-center gap-0 px-1.5">
             <button
               onClick={() => setIsNewEventOpen(true)}
               className="flex h-32 w-44 shrink-0 items-center justify-center rounded-lg border-2 border-dashed border-amber-300 dark:border-amber-800 text-xs font-medium text-stone-400 hover:border-amber-500 hover:text-amber-600 dark:hover:text-amber-400 focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors"

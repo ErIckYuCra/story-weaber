@@ -56,6 +56,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
         select: {
           id: true,
           name: true,
+          aliases: true,
           description: true,
           want: true,
           secretDesire: true,
@@ -77,6 +78,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
         orderBy: { createdAt: "asc" },
         select: {
           title: true,
+          aliases: true,
           category: true,
           description: true,
           scenes: {
@@ -201,6 +203,7 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
   } else {
     for (const c of characters) {
       lines.push(c.name);
+      if (c.aliases.length > 0) lines.push(`  También conocido como: ${c.aliases.join(", ")}`);
       if (c.want) lines.push(`  Quiere: ${c.want}`);
       if (c.secretDesire) lines.push(`  Deseo secreto: ${c.secretDesire}`);
       if (c.need) lines.push(`  Necesita: ${c.need}`);
@@ -229,6 +232,9 @@ export async function exportStoryOutline(storyId: string): Promise<string> {
       lines.push(`[${cat}]`);
       for (const w of entries) {
         lines.push(`  ${w.title}: ${w.description}`);
+        if (w.aliases.length > 0) {
+          lines.push(`    También conocido como: ${w.aliases.join(", ")}`);
+        }
         if (w.characters.length > 0) {
           lines.push(`    Personajes: ${w.characters.map((c) => c.character.name).join(", ")}`);
         }

@@ -51,6 +51,7 @@ model Character {
   storyId        String
   story          Story                   @relation(fields: [storyId], references: [id], onDelete: Cascade)
   name           String
+  aliases        String[]                @default([])
   description    String                  @db.Text
   want           String?                 @db.Text
   secretDesire   String?                 @db.Text
@@ -209,8 +210,8 @@ model CharacterTheme {
 
 model Note {
   id            String           @id @default(cuid())
-  storyId       String
-  story         Story            @relation(fields: [storyId], references: [id], onDelete: Cascade)
+  storyId       String?
+  story         Story?           @relation(fields: [storyId], references: [id], onDelete: Cascade)
   sceneId       String?
   scene         Scene?           @relation(fields: [sceneId], references: [id], onDelete: SetNull)
   content       String           @db.Text
@@ -232,6 +233,7 @@ model Note {
   eras          NoteEra[]
   worldEntries  NoteWorldEntry[]
 
+  @@index([storyId])
   @@index([sceneId])
 }
 
@@ -303,6 +305,7 @@ model WorldEntry {
   storyId     String
   story       Story    @relation(fields: [storyId], references: [id], onDelete: Cascade)
   title       String
+  aliases     String[] @default([])
   category    String
   description String   @db.Text
   deletedAt   DateTime?
